@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DemoEarth · 参赛视频编排</title>
+<link rel="icon" href="assets/teleagent-mark.png">
+<style>
+:root{color-scheme:dark;font-family:"Microsoft YaHei",system-ui,sans-serif;color:#f2f6fd;background:#060b12;font-size:14px}*{box-sizing:border-box}body{margin:0}header{padding:20px 28px;border-bottom:1px solid #23303e;display:flex;gap:20px;align-items:center;flex-wrap:wrap}h1{font-size:20px;margin:0}header span{color:#a5b8c9;font-size:12px}a{color:#4fe8d0}main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:24px;padding:24px;max-width:1700px;margin:auto}canvas{width:100%;display:block;aspect-ratio:16/9;background:#04070d;border:1px solid #26313e;border-radius:10px}.controls{display:flex;gap:12px;align-items:center;margin:14px 0;flex-wrap:wrap}button,.upload{cursor:pointer;background:#132432;color:#edf7ff;border:1px solid #31495b;padding:10px 14px;border-radius:7px;font:inherit}button:hover,.upload:hover{border-color:#4fe8d0}button:disabled{opacity:.5;cursor:wait}#scrub{flex:1;min-width:120px;accent-color:#4fe8d0}#clock{font-variant-numeric:tabular-nums;font-size:12px;min-width:106px}aside{border:1px solid #23303e;border-radius:10px;padding:20px;align-self:start}h2{font-size:16px;margin:0 0 14px}p{line-height:1.7;color:#acbfce;margin:10px 0}.upload{display:block;margin-top:16px}.upload input{display:block;width:100%;font-size:11px;margin-top:10px}.filename{font-size:12px;color:#8ed6c9;overflow-wrap:anywhere}label.check{display:flex;align-items:start;gap:8px;line-height:1.7;margin-top:18px;font-size:12px}label.check input{margin-top:5px;accent-color:#4fe8d0}#export{width:100%;margin-top:18px;background:#264e48;border-color:#4f9f8e}#status{font-size:12px;white-space:pre-line;min-height:45px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}nav button{font-size:12px;padding:8px 11px}.note{font-size:12px;color:#91a5b8}.chapter{color:#e9c98a}details{margin-top:16px;font-size:12px}summary{cursor:pointer;color:#d5e4ef}ol{padding-left:19px;line-height:1.9;color:#acbfce}progress{width:100%;accent-color:#4fe8d0}#exportHint{color:#e9c98a}footer{padding:0 24px 24px;color:#7f95a9;font-size:12px}@media(max-width:900px){main{grid-template-columns:1fr;padding:14px}header{padding:18px}aside{width:100%}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1>DemoEarth · 参赛视频编排</h1><span id="total">02:40 / 1080p · 30fps</span><a href="promo.html">查看独立片头</a><a href="docs/SUBMISSION.md">录屏与解说指引</a></header>
+<main>
+<section aria-label="视频预览">
+<canvas id="cv" width="1920" height="1080" aria-label="DemoEarth参赛视频预览"></canvas>
+<div class="controls"><button id="play">播放</button><span id="clock">00:00 / 02:40</span><input id="scrub" type="range" min="0" max="160" step="0.033333" value="0" aria-label="视频时间"><button id="fullscreen">全屏预览</button></div>
+<nav id="chapters" aria-label="分段预览"></nav>
+<p id="chapter" class="chapter"></p>
+</section>
+<aside>
+<h2>参赛素材</h2>
+<p class="note">已自动载入，可替换录屏或截图。</p>
+<label class="upload">① Demo 真实录屏<input id="demoFile" type="file" accept="video/*"><span id="demoName" class="filename">正在载入约 69 秒录屏</span></label>
+<label class="upload">② 旅行规划 Skill<input id="travelFile" type="file" accept="image/*"><span id="travelName" class="filename">正在载入</span></label>
+<label class="upload">③ 错题讲练 Skill<input id="learningFile" type="file" accept="image/*"><span id="learningName" class="filename">正在载入</span></label>
+<label class="upload">④ 照片修复技能广场<input id="photoFile" type="file" accept="image/*"><span id="photoName" class="filename">正在载入</span></label>
+<label class="check"><input id="keepAudio" type="checkbox" checked><span>保留录屏原声</span></label>
+<button id="export">导出参赛版 MP4</button>
+<p id="exportHint" class="note">正在准备已接入素材。</p>
+<progress id="progress" max="1" value="0" hidden aria-label="导出进度"></progress>
+<p id="status" role="status" aria-live="polite">正在准备预览…</p>
+<details><summary>素材与剪辑说明</summary><p class="note">约 69 秒原录屏保留全部操作时序，仅裁去浏览器工具栏与系统任务栏。原录屏无声，成片使用配乐与字幕。</p><ol><li>Demo 展示示例数据与结果形态。</li><li>三张截图展示 Skill 规则与能力入口。</li><li>个性化输入用于生成和调整结果。</li></ol></details>
+</aside>
+</main>
+<footer>DemoEarth · <a href="https://www.demoearth.online" target="_blank" rel="noopener">www.demoearth.online</a> · 持续完善中</footer>
+<script type="module" src="src/submission.js"></script>
+</body></html>

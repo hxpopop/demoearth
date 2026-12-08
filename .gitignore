@@ -1,0 +1,33 @@
+# 本地配置与临时输出
+/.claude/
+/.codex/
+/.mobai-scratch/
+/.temp/
+/capture/
+/out/
+/output/
+__pycache__/
+.env
+.env.*
+!.env.example
+
+# 部署文件和密钥
+/demoearth.online_nginx/
+*.key
+*.crt
+*.csr
+*.pem
+*.pfx
+*.p12
+
+# 原始资料与未公开的工作文件
+/照片组/
+/TA厅店场景资料包/
+/TA厅店场景资料包.zip
+/厅店AI场景体验明白纸.docx
+/厅店AI场景体验明白纸.pdf
+/厅店AI体验明白纸-*.png
+/AI试卷体检back.html
+/assets/bgm.*
+*.flac
+*.mp3

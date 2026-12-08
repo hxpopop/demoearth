@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f5f8">
+<meta name="description" content="家有小事：把班级群消息整理成清楚的家庭待办，每条都标注依据来源。厅店体验 Demo，模拟数据，离线可用。">
+<title>家有小事 · AI 家长待办提醒</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232c7fb6'/%3E%3Cpath d='M8 16l5 5 11-11' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f2f5f8;--paper:#fff;--ink:#13212c;--ink2:#3f4f5b;--muted:#6b7a86;--faint:#93a0aa;
+  --brand:#2c7fb6;--brand-ink:#1a5f8e;--brand-soft:#eaf4fb;--brand-line:#cfe4f2;
+  --danger:#cf4a36;--danger-soft:#fdeeea;--danger-line:#f4d6cf;
+  --gold:#a9762a;--gold-soft:#fbf3e2;--ok:#2a8a63;--ok-soft:#e9f7f0;
+  --line:#e4eaef;--line2:#d5dfe6;
+  --sans:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r-card:20px;--ease:cubic-bezier(.22,.8,.28,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  font-family:var(--sans);color:var(--ink);font-size:16px;line-height:1.6;min-height:100vh;
+  background:radial-gradient(1100px 420px at 50% -180px,#e6f1f9 0,rgba(230,241,249,0) 72%),var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-visible{outline:2px solid rgba(44,127,182,.5);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block;flex:none}
+.icon{width:18px;height:18px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+body.modal-open{overflow:hidden}
+
+/* 顶栏 */
+.appbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.appbar-in{max-width:720px;height:64px;margin:0 auto;padding:0 18px;display:flex;align-items:center;gap:12px}
+.back{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;color:var(--ink2);background:#fff;transition:.18s}
+.back:hover{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-ink)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#ff9b4d,#ff7a3d);display:grid;place-items:center;color:#fff;box-shadow:0 4px 10px rgba(255,122,61,.24)}
+.brand-mark .icon{width:21px;height:21px}
+.brand-text{min-width:0;line-height:1.25}
+.brand-text strong{display:block;font-size:16.5px;font-weight:750;letter-spacing:.01em}
+.brand-text span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink2);font-size:13px;font-weight:600}
+.icon-btn:hover{border-color:var(--brand-line);background:var(--brand-soft);color:var(--brand-ink)}
+.icon-btn .icon{width:16px;height:16px}
+
+/* 主体 */
+.page{max-width:720px;margin:0 auto;padding:18px 18px 8px}
+.summary{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px;box-shadow:0 2px 14px rgba(19,45,66,.045)}
+.summary-date{font-size:13px;font-weight:650;color:var(--muted);letter-spacing:.02em}
+.summary h1{font-size:22px;line-height:1.35;font-weight:750;letter-spacing:-.01em;margin-top:7px}
+.summary h1 b{font-size:44px;line-height:1;font-weight:850;color:var(--brand-ink);letter-spacing:-.04em;margin:0 3px;vertical-align:-4px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.stat{border-radius:16px;padding:14px 8px 12px;text-align:center;border:1px solid transparent}
+.stat b{display:block;font-size:42px;line-height:1.02;font-weight:850;letter-spacing:-.04em}
+.stat span{display:block;margin-top:4px;font-size:12.5px;font-weight:650;color:var(--muted)}
+.stat-today{background:#fdf2ef;border-color:#f7ded7}
+.stat-today b{color:var(--danger)}
+.stat-later{background:#eff7fc;border-color:#dcecf6}
+.stat-later b{color:var(--brand-ink)}
+.stat-done{background:#eef8f2;border-color:#dcefe5}
+.stat-done b{color:var(--ok)}
+/* 清单区 */
+.board{margin-top:24px}
+.board-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+.board-head h2{font-size:19px;font-weight:750;letter-spacing:-.01em}
+.filters{display:inline-flex;align-items:center;gap:2px;padding:3px;background:#e7edf2;border-radius:999px}
+.filter-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:650;color:var(--muted);transition:.18s}
+.filter-btn:hover{color:var(--ink2)}
+.filter-btn.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(16,34,48,.12)}
+.group{margin-bottom:22px}
+.group-title{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font-size:13px;font-weight:750;letter-spacing:.04em;color:var(--muted)}
+.group-title::after{content:"";height:1px;flex:1;background:var(--line)}
+.cards{display:flex;flex-direction:column;gap:10px}
+.task{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:13px;align-items:start;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;box-shadow:0 1px 3px rgba(19,45,66,.035);transition:border-color .18s,box-shadow .18s;cursor:pointer}
+.task:hover{border-color:#cfdde7;box-shadow:0 6px 18px rgba(19,45,66,.07)}
+.task.is-done{background:#fbfcfd;border-color:#e9eef2;box-shadow:none}
+.check{position:relative;width:44px;height:44px;margin-top:0;border:2px solid var(--line2);border-radius:13px;background:#fff;display:grid;place-items:center;color:transparent;transition:.16s;flex:none}
+.check::before{content:"";position:absolute;inset:-2px;border-radius:17px}
+.check .icon{width:21px;height:21px}
+.check:hover{border-color:var(--brand);background:var(--brand-soft)}
+.task.is-done .check{background:var(--ok);border-color:var(--ok);color:#fff}
+.task-main{min-width:0}
+.task-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.task-title{font-size:17.5px;line-height:1.45;font-weight:700;letter-spacing:-.005em;color:var(--ink)}
+.task-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin-top:9px;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:650;line-height:1.35;border-radius:8px;padding:4px 9px;background:#f2f5f8;color:#4a5a66}
+.chip .icon{width:14px;height:14px}
+.chip-due{background:#f2f5f8;color:#4a5a66}
+.chip-due.is-today{background:var(--danger-soft);color:#bd3f2c}
+.chip-remind{background:var(--gold-soft);color:#97671c}
+.meta-hint{font-size:13px;color:var(--muted)}
+.basis{display:flex;align-items:flex-start;gap:8px;width:100%;margin-top:10px;padding:11px 12px;text-align:left;background:#f7f9fb;border:1px solid #edf1f5;border-radius:12px;transition:.18s}
+.basis:hover{background:var(--brand-soft);border-color:var(--brand-line)}
+.basis-inner{flex:1;min-width:0;display:block}
+.basis-head{display:flex;align-items:flex-start;gap:7px;min-width:0}
+.basis-tag{flex:none;margin-top:1px;font-size:11px;font-weight:750;color:var(--brand-ink);background:#fff;border:1px solid var(--brand-line);border-radius:6px;padding:1px 7px;line-height:1.55}
+.basis-who{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#5c6c78;line-height:1.5}
+.basis-quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:13.5px;line-height:1.6;color:#43535f}
+.basis-chev{width:16px;height:16px;color:#a3b0ba;margin-top:7px}
+.task.is-done .task-title{color:var(--faint);text-decoration:line-through;text-decoration-thickness:1.5px}
+.task.is-done .basis{opacity:.6}
+.task.is-done .chip-due{background:#f2f5f8;color:var(--faint)}
+.empty{padding:34px 18px;text-align:center;color:var(--muted);background:var(--paper);border:1px dashed var(--line2);border-radius:var(--r-card)}
+.empty .icon{width:30px;height:30px;margin:0 auto 10px;color:var(--brand)}
+.empty strong{display:block;font-size:15px;color:var(--ink2);margin-bottom:3px}
+.empty p{font-size:13px;color:var(--muted)}
+.add-card{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;margin-top:2px;border:1.5px dashed #c9d7e2;border-radius:var(--r-card);background:rgba(255,255,255,.6);color:var(--brand-ink);font-size:15px;font-weight:700;transition:.18s}
+.add-card:hover{background:#fff;border-color:var(--brand);box-shadow:0 4px 14px rgba(19,45,66,.05)}
+.add-card .icon{width:19px;height:19px}
+.board-foot{display:flex;justify-content:flex-end;padding:12px 2px 2px}
+.text-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:var(--brand-ink);padding:6px 2px}
+.text-btn:hover{text-decoration:underline;text-underline-offset:3px}
+.text-btn .icon{width:15px;height:15px}
+.site-foot{max-width:720px;margin:12px auto 0;padding:14px 20px 30px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11.5px;color:var(--faint);border-top:1px solid var(--line)}
+.foot-right{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.foot-btn{font-size:11.5px;font-weight:650;color:var(--muted);padding:4px 2px}
+.foot-btn:hover{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
+
+/* 弹层 */
+dialog{color:var(--ink);font-family:inherit}
+dialog::backdrop{background:rgba(13,27,37,.44);backdrop-filter:blur(2px)}
+.sheet-dialog{display:none;width:100vw;max-width:560px;height:min(92dvh,max-content);max-height:92dvh;margin:auto auto 0;padding:0;border:0;border-radius:24px 24px 0 0;background:#fff;box-shadow:0 -14px 50px rgba(9,24,35,.22);overflow:hidden;overscroll-behavior:contain}
+.sheet-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#taskSheet,#formSheet{display:contents}
+.sheet-head{position:relative;z-index:2;flex:none;background:#fff;padding:20px 20px 15px;border-bottom:1px solid #f0f4f7}
+.sheet-kicker{font-size:11.5px;font-weight:750;letter-spacing:.08em;color:var(--brand);margin-bottom:6px}
+.sheet-head h2{font-size:21px;line-height:1.4;font-weight:750;padding-right:44px;letter-spacing:-.01em}
+.sheet-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:10px}
+.sheet-meta .chip{background:transparent;padding:0;color:var(--muted);font-weight:650}
+.sheet-meta .chip-due.is-today{background:transparent;color:var(--danger)}
+.sheet-close{position:absolute;right:14px;top:16px;width:38px;height:38px;border-radius:50%;background:#f2f5f8;display:grid;place-items:center;color:var(--muted)}
+.sheet-close:hover{background:var(--brand-soft);color:var(--brand-ink)}
+.sheet-close .icon{width:17px;height:17px}
+.sheet-body{min-height:0;overflow-y:auto;padding:18px 20px 22px}
+.sheet-section+.sheet-section{margin-top:22px}
+.sect-title{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;font-size:13px;font-weight:750;letter-spacing:.03em;color:#5b6b77}
+.sect-title span{font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--faint)}
+.done-banner{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:11px 13px;border-radius:11px;background:var(--ok-soft);color:var(--ok);font-size:13.5px;font-weight:650}
+.done-banner .icon{width:16px;height:16px}
+.src-card{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#f8fafc}
+.src-card+.src-card{margin-top:8px}
+.src-head{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center;font-size:13px;font-weight:750;flex:none}
+.avatar .icon{width:16px;height:16px}
+.src-who{min-width:0;flex:1;line-height:1.35}
+.src-who strong{display:block;font-size:14px;font-weight:700}
+.src-who span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.src-quote{margin-top:9px;font-size:14.5px;line-height:1.75;color:var(--ink2);word-break:break-word}
+.checklist{display:flex;flex-direction:column;gap:8px}
+.check-item{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;cursor:pointer;background:#fff}
+.check-item:hover{border-color:var(--line2);background:#fbfcfd}
+.check-item input{width:20px;height:20px;accent-color:var(--brand);flex:none}
+.check-item:has(input:checked){background:#f8fafb;color:var(--faint)}
+.check-item:has(input:checked) span{text-decoration:line-through;text-decoration-thickness:1.5px}
+.remind-status{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#f8fafb}
+.remind-status.on{background:#fdf8ee;border-color:#f0e2c6}
+.remind-bell{width:36px;height:36px;border-radius:11px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--gold);flex:none}
+.remind-bell .icon{width:17px;height:17px}
+.remind-copy{min-width:0;flex:1;line-height:1.4}
+.remind-copy strong{display:block;font-size:14px;font-weight:700}
+.remind-copy span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.mini-btn{flex:none;font-size:12.5px;font-weight:650;color:var(--muted);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;min-height:34px;background:#fff}
+.mini-btn:hover{border-color:var(--danger-line);color:var(--danger)}
+.time-pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
+.time-pill{position:relative;display:block}
+.time-pill input{position:absolute;opacity:0;pointer-events:none}
+.time-pill span{display:flex;align-items:center;justify-content:center;min-height:46px;border:1.5px solid var(--line2);border-radius:12px;font-size:14px;font-weight:650;color:#4a5a66;background:#fff;cursor:pointer;transition:.15s}
+.time-pill span:hover{border-color:var(--brand-line);background:var(--brand-soft)}
+.time-pill input:checked+span{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}
+.time-pill input:focus-visible+span{outline:2px solid rgba(44,127,182,.5);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 18px;border:1px solid transparent;border-radius:13px;font-size:15px;font-weight:700;line-height:1.2;transition:.18s;white-space:nowrap}
+.btn .icon{width:17px;height:17px}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(44,127,182,.2)}
+.btn-primary:hover{background:var(--brand-ink)}
+.btn-soft{background:var(--brand-soft);color:var(--brand-ink);border-color:var(--brand-line)}
+.btn-soft:hover{background:#dceef9}
+.btn-outline{background:#fff;border-color:var(--line2);color:var(--ink2)}
+.btn-outline:hover{border-color:var(--brand);color:var(--brand-ink)}
+.btn-block{width:100%}
+.btn:disabled{opacity:.5;cursor:wait}
+.sheet-footer{flex:none;z-index:3;background:#fff;border-top:1px solid #eef2f5;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px))}
+.sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:24px}
+.sheet-footer .sheet-actions{margin-top:0}
+.field{margin-bottom:14px}
+.field label{display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#55646f}
+.field input,.field textarea{width:100%;min-height:50px;padding:12px 13px;border:1.5px solid var(--line2);border-radius:12px;background:#fff;font-size:16px;color:var(--ink);outline:none;transition:.15s}
+.field input:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(44,127,182,.12)}
+.field textarea{min-height:88px;resize:vertical;line-height:1.6}
+.required{font-style:normal;color:var(--danger)}
+.form-actions{margin-top:20px}
+.nw{white-space:nowrap}
+
+/* 提示 */
+.toast{position:fixed;left:50%;bottom:24px;z-index:100;display:flex;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 32px));padding:12px 17px;border-radius:12px;background:#20333f;color:#fff;font-size:13.5px;box-shadow:0 12px 34px rgba(9,24,35,.28);transform:translate(-50%,16px);opacity:0;visibility:hidden;transition:.24s var(--ease)}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.toast .icon{width:16px;height:16px;color:#a9e0c6}
+
+@media(min-width:640px){
+  .sheet-dialog{height:min(86vh,max-content);max-height:86vh;margin:auto;border-radius:24px;box-shadow:0 30px 80px rgba(9,24,35,.26)}
+}
+@media(min-width:940px){
+  .appbar-in,.page,.site-foot{max-width:960px}
+  .page{padding:26px 24px 10px}
+  .summary{padding:26px 28px 24px}
+  .summary-date{font-size:13.5px}
+  .summary h1{font-size:24px}
+  .summary h1 b{font-size:54px}
+  .stats{gap:12px;margin-top:20px}
+  .stat{padding:18px 10px 15px}
+  .stat b{font-size:50px}
+  .stat span{font-size:13.5px}
+  .board{margin-top:28px}
+  .board-head h2{font-size:21px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .task{padding:18px}
+  .task-title{font-size:18px}
+  .basis-quote{font-size:14px;min-height:3.2em}
+  .site-foot{padding-bottom:34px}
+}
+@media(max-width:560px){
+  .appbar-in{height:60px;padding:0 14px;gap:10px}
+  .back{width:36px;height:36px}
+  .brand-mark{width:34px;height:34px;border-radius:10px}
+  .brand-text strong{font-size:15.5px}
+  .brand-text span{font-size:11px}
+  .icon-btn{padding:0;width:40px;justify-content:center}
+  .icon-btn span{display:none}
+  .page{padding:14px 14px 6px}
+  .summary{padding:18px 17px 17px;border-radius:20px}
+  .summary h1{font-size:20px}
+  .summary h1 b{font-size:38px;margin:0 2px}
+  .summary-date{font-size:12px}
+  .stats{gap:8px;margin-top:15px}
+  .stat{border-radius:14px;padding:12px 5px 10px}
+  .stat b{font-size:36px}
+  .stat span{font-size:11.5px}
+  .board{margin-top:20px}
+  .board-head{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px}
+  .board-head h2{font-size:18px}
+  .filters{display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:3px}
+  .filter-btn{min-height:40px;padding:0 8px;font-size:13px}
+  .task{padding:14px;gap:10px;border-radius:18px}
+  .check{width:44px;height:44px;border-radius:13px}
+  .task-title{font-size:16.5px}
+  .task-meta{gap:6px 10px;font-size:12.5px}
+  .chip{font-size:12.5px;padding:4px 8px}
+  .basis{padding:10px;gap:8px}
+  .basis-quote{font-size:13px}
+  .basis-who{font-size:12px}
+  .add-card{min-height:54px;font-size:14.5px}
+  .site-foot{flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px 26px}
+  .foot-right{justify-content:flex-start}
+  .sheet-head{padding:18px 16px 13px}
+  .sheet-head h2{font-size:19px}
+  .sheet-body{padding:16px 16px 20px}
+  .sheet-footer{padding:11px 16px calc(11px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:18px;font-size:12.5px}
+}
+@media(max-width:400px){
+  .task.has-remind .meta-hint{display:none}
+  .stat b{font-size:33px}
+  .summary h1 b{font-size:35px}
+  .task-title{font-size:16px}
+  .filters .filter-btn{font-size:12.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar-in">
+    <a class="back" href="index.html" aria-label="返回 DemoEarth 首页" title="返回首页">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <div class="brand">
+      <span class="brand-mark">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.4A2.4 2.4 0 0 1 6.4 4h11.2A2.4 2.4 0 0 1 20 6.4v8.7a2.4 2.4 0 0 1-2.4 2.4H11l-4.8 2.8v-2.8h-.2A2.4 2.4 0 0 1 4 15.1V6.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.4 10.4 2.3 2.3 4.9-4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <div class="brand-text"><strong>家有小事</strong><span>AI 家长待办提醒</span></div>
+    </div>
+    <div class="appbar-actions">
+      <button class="icon-btn" id="fullscreenBtn" type="button" aria-label="全屏演示" title="全屏演示">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>全屏</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="summary" aria-labelledby="pageTitle">
+    <p class="summary-date">辰辰家 · 11月3日 周二</p>
+    <h1 id="pageTitle">还有 <b class="num" id="leadNum">4</b> 件事要办</h1>
+    <div class="stats" aria-label="待办概况">
+      <div class="stat stat-today"><b class="num" id="todayStat">2</b><span>今天到期</span></div>
+      <div class="stat stat-later"><b class="num" id="laterStat">2</b><span>提前准备</span></div>
+      <div class="stat stat-done"><b class="num" id="doneStat">0</b><span>已完成</span></div>
+    </div>
+  </section>
+
+  <section class="board" aria-labelledby="boardTitle">
+    <div class="board-head">
+      <h2 id="boardTitle">待办清单</h2>
+      <div class="filters" role="group" aria-label="筛选待办">
+        <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">全部</button>
+        <button class="filter-btn" type="button" data-filter="pending" aria-pressed="false">待办</button>
+        <button class="filter-btn" type="button" data-filter="done" aria-pressed="false">已完成</button>
+      </div>
+    </div>
+
+    <div id="taskList"></div>
+
+    <button class="add-card" id="addBtn" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      自己加一件事
+    </button>
+
+    <div class="board-foot">
+      <button class="text-btn" id="copyBtn" type="button">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="1.5"/></svg>
+        复制今日安排
+      </button>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <span>DemoEarth · 家有小事 · 本地演示</span>
+  <span class="foot-right">
+    <button class="foot-btn" id="resetBtn" type="button">重置演示</button>
+  </span>
+</footer>
+
+<dialog class="sheet-dialog" id="taskDialog" aria-labelledby="taskDialogTitle"><div id="taskSheet"></div></dialog>
+<dialog class="sheet-dialog" id="formDialog" aria-labelledby="formDialogTitle"><div id="formSheet"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span id="toastText"></span>
+</div>
+
+<script>
+'use strict';
+/* --------------------------------------------------------------------------
+   家有小事 03.0
+   场景固定为 2026-11-03，保证厅店演示结果一致。
+   设计原则：待办优先；每条待办 / 提醒都能追溯到原消息（依据来源）。
+   所有数据仅存在当前页面，刷新即还原。
+-------------------------------------------------------------------------- */
+const ICONS = {
+  bell:'<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 8h18c0-1-3-1-3-8Zm-8 11h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  clock:'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  check:'<path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  chevron:'<path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  plus:'<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="1.5"/>',
+  users:'<path d="M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  shield:'<path d="M12 3 5 6v5c0 4.6 2.9 8 7 10 4.1-2 7-5.4 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.5"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+
+/* 模拟消息：只作为“依据”被引用，不再整块展示。 */
+const MESSAGES = {
+  m1:{id:'m1',avatar:'李',sender:'班主任 李老师',channel:'班级群',time:'09:12',important:true,text:'各位家长，明天（11月4日）开展秋季实践活动。请今晚21:00前填写参加回执；孩子明天穿校服、运动鞋，带防晒帽和水壶，早上7:50到校。'},
+  m2:{id:'m2',avatar:'王',sender:'数学 王老师',channel:'数学群',time:'10:05',important:true,text:'请提醒孩子今晚完成蓝色数学练习册 P28—29，重点检查第3题。明天上课会讲评。'},
+  m3:{id:'m3',avatar:'陈',sender:'英语 陈老师',channel:'英语群',time:'10:26',important:true,text:'本周英语跟读打卡调整为周四晚21:00前完成，内容还是 Unit 4，跟读两遍即可。'},
+  m4:{id:'m4',avatar:'家',sender:'家委会',channel:'班级群',time:'10:40',important:false,text:'秋季校服为自愿征订，需要的家长私聊我，不需要在群里接龙。'},
+  m5:{id:'m5',avatar:'家',sender:'子涵家长',channel:'班级群',time:'11:02',important:false,text:'收到，谢谢老师！'},
+  m6:{id:'m6',avatar:'家',sender:'一诺家长',channel:'班级群',time:'11:08',important:false,text:'请问明天还是正常时间放学吗？'},
+  m7:{id:'m7',avatar:'李',sender:'班主任 李老师',channel:'班级群',time:'11:10',important:false,text:'是的，明天15:30正常放学。实践活动回执别忘了今晚填写，不用重复接龙。'},
+  m8:{id:'m8',avatar:'体',sender:'体育 周老师',channel:'班级群',time:'13:35',important:true,text:'明天实践活动步行较多，再提醒一下：请穿运动鞋，并准备水壶。'}
+};
+
+const INITIAL_TASKS = [
+  {id:'reply',title:'填写明天实践活动回执',period:'today',due:'今天 21:00 前',hint:'约 1 分钟',sourceIds:['m1'],quote:'请今晚21:00前填写参加回执。',checklist:[],reminder:null,shared:false,done:false,order:1},
+  {id:'math',title:'完成数学练习册 P28—29',period:'today',due:'今天 21:30 前',hint:'约 20 分钟',sourceIds:['m2'],quote:'今晚完成蓝色数学练习册 P28—29，重点检查第3题。',checklist:['完成 P28—29','检查第 3 题','把蓝色练习册放进书包'],reminder:null,shared:false,done:false,order:2},
+  {id:'supplies',title:'准备实践活动物品',period:'later',due:'明早 07:30 前',hint:'今晚备好',sourceIds:['m1','m8'],quote:'明天穿校服、运动鞋，带防晒帽和水壶，早上7:50到校。',checklist:['校服和运动鞋','防晒帽','装满水的水壶'],reminder:null,shared:false,done:false,order:3},
+  {id:'english',title:'完成 Unit 4 英语跟读打卡',period:'later',due:'周四 21:00 前',hint:'跟读 2 遍',sourceIds:['m3'],quote:'本周英语跟读打卡调整为周四晚21:00前完成，内容还是 Unit 4，跟读两遍即可。',checklist:['Unit 4 跟读第 1 遍','Unit 4 跟读第 2 遍'],reminder:null,shared:false,done:false,order:4}
+];
+
+const clone = value => JSON.parse(JSON.stringify(value));
+const state = {tasks:clone(INITIAL_TASKS),filter:'all',customCount:0};
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtQuote = value => esc(value).replace(/([A-Za-z]{1,6}\s?\d+—\d+)/g,'<span class="nw">$1</span>');
+let toastTimer;
+
+function toast(text){
+  $('#toastText').textContent = text;
+  const el = $('#toast');
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 3000);
+}
+const getTask = id => state.tasks.find(t=>t.id===id);
+const srcOf = task => (task.sourceIds||[]).map(id=>MESSAGES[id]).filter(Boolean);
+
+function basisLine(task){
+  const srcs = srcOf(task);
+  if(!srcs.length) return '自己添加 · 无外部消息';
+  const short = sender => sender.split(' ').pop();
+  if(srcs.length===1) return `${short(srcs[0].sender)} · ${srcs[0].time}`;
+  return `${srcs.map(s=>short(s.sender)).join('、')} · ${srcs.length} 条原话`;
+}
+
+/* ---------- 清单 ---------- */
+function taskHTML(task){
+  const srcs = srcOf(task);
+  const dueClass = task.done ? '' : (task.period==='today' ? 'is-today' : '');
+  const remind = task.reminder && !task.done ? `<span class="chip chip-remind" title="提醒依据：${esc(task.due.replace(/\s*前$/,''))} 截止">${icon('bell')}${esc(task.reminder)}</span>` : '';
+  return `<article class="task ${task.done?'is-done':''} ${task.reminder&&!task.done?'has-remind':''}" data-task="${esc(task.id)}">
+    <button class="check" type="button" data-action="toggle" aria-pressed="${task.done}" aria-label="${task.done?'恢复待办':'标记完成'}：${esc(task.title)}">${icon('check')}</button>
+    <div class="task-main">
+      <div class="task-title-row"><h4 class="task-title">${esc(task.title)}</h4></div>
+      <div class="task-meta">
+        <span class="chip chip-due ${dueClass}">${icon('clock')}${esc(task.due)}</span>
+        <span class="meta-hint">${esc(task.hint)}</span>
+        ${remind}
+      </div>
+      <button class="basis" type="button" data-action="open" aria-label="查看依据与详情：${esc(task.title)}">
+        <span class="basis-inner">
+          <span class="basis-head"><span class="basis-tag">${srcs.length?'依据':'手动'}</span><span class="basis-who">${esc(basisLine(task))}</span></span>
+          <span class="basis-quote">「${fmtQuote(task.quote)}」</span>
+        </span>
+        ${icon('chevron','basis-chev')}
+      </button>
+    </div>
+  </article>`;
+}
+
+function filteredTasks(){
+  return state.tasks.filter(t=>state.filter==='all' || (state.filter==='done' ? t.done : !t.done));
+}
+
+function renderSummary(){
+  const pending = state.tasks.filter(t=>!t.done);
+  const today = pending.filter(t=>t.period==='today');
+  const later = pending.filter(t=>t.period==='later');
+  const done = state.tasks.filter(t=>t.done);
+
+  if(pending.length){
+    $('#pageTitle').innerHTML = `还有 <b class="num" id="leadNum">${pending.length}</b> 件事要办`;
+  }else{
+    $('#pageTitle').textContent = '今天的都办完了';
+  }
+  $('#todayStat').textContent = today.length;
+  $('#laterStat').textContent = later.length;
+  $('#doneStat').textContent = done.length;
+}
+
+function renderTasks(){
+  const tasks = filteredTasks().slice().sort((a,b)=>a.order-b.order);
+  const wrap = $('#taskList');
+  if(!tasks.length){
+    const copy = state.filter==='done'
+      ? ['暂无已完成事项','勾选待办即可移入此处']
+      : ['暂无待办','点击下方按钮添加'];
+    wrap.innerHTML = `<div class="empty">${icon('check')}<strong>${copy[0]}</strong><p>${copy[1]}</p></div>`;
+    return;
+  }
+  const groups = [
+    {label:'今天到期', items:tasks.filter(t=>!t.done && t.period==='today')},
+    {label:'提前准备', items:tasks.filter(t=>!t.done && t.period==='later')},
+    {label:'已完成', items:tasks.filter(t=>t.done)}
+  ].filter(g=>g.items.length);
+
+  wrap.innerHTML = groups.map(g=>{
+    const items = g.items.slice().sort((a,b)=>a.order-b.order);
+    return `<section class="group"><h3 class="group-title">${g.label}</h3><div class="cards">${items.map(taskHTML).join('')}</div></section>`;
+  }).join('');
+}
+
+function syncFilters(){
+  $$('[data-filter]').forEach(btn=>{
+    const active = btn.dataset.filter===state.filter;
+    btn.classList.toggle('active',active);
+    btn.setAttribute('aria-pressed',active);
+  });
+}
+function setFilter(filter){ state.filter = filter; syncFilters(); renderTasks(); }
+function renderAll(){ renderSummary(); renderTasks(); }
+
+/* ---------- 详情（依据来源在这里完整呈现） ---------- */
+function renderSheet(task){
+  const srcs = srcOf(task);
+  const checked = task.checked || task.checklist.map(()=>false);
+  const times = ['今天 19:30','今天 20:00','今天 20:30','明早 07:00'];
+  const selected = task.reminder || '今天 20:30';
+  const dueBase = task.due.replace(/\s*前$/,'');
+
+  const srcHTML = srcs.length ? srcs.map(s=>`<div class="src-card">
+      <div class="src-head">
+        <span class="avatar">${esc(s.avatar)}</span>
+        <div class="src-who"><strong>${esc(s.sender)}</strong><span>${esc(s.channel)} · ${esc(s.time)}</span></div>
+      </div>
+      <p class="src-quote">「${fmtQuote(s.text)}」</p>
+    </div>`).join('') : `<div class="src-card">
+      <div class="src-head">
+        <span class="avatar">${icon('plus')}</span>
+        <div class="src-who"><strong>手动添加</strong><span>未引用班级群消息</span></div>
+      </div>
+    </div>`;
+
+  $('#taskSheet').innerHTML = `
+    <div class="sheet-head">
+      <p class="sheet-kicker">待办详情</p>
+      <h2 id="taskDialogTitle">${esc(task.title)}</h2>
+      <div class="sheet-meta">
+        <span class="chip chip-due ${task.period==='today'&&!task.done?'is-today':''}">${icon('clock')}${esc(task.due)}</span>
+        <span class="chip">${esc(task.hint)}</span>
+      </div>
+      <button class="sheet-close" type="button" data-action="close-sheet" aria-label="关闭详情">${icon('close')}</button>
+    </div>
+    <div class="sheet-body">
+      ${task.done?`<div class="done-banner">${icon('check')}这件事已经完成了</div>`:''}
+
+      <section class="sheet-section">
+        <h3 class="sect-title">依据来源 <span>${srcs.length>1?`${srcs.length} 条原话`:'班级群原话'}</span></h3>
+        ${srcHTML}
+      </section>
+
+      ${task.checklist.length?`<section class="sheet-section">
+        <h3 class="sect-title">照着做 <span>共 ${task.checklist.length} 小步</span></h3>
+        <div class="checklist">${task.checklist.map((item,i)=>`<label class="check-item"><input type="checkbox" data-check-index="${i}" ${checked[i]?'checked':''}><span>${esc(item)}</span></label>`).join('')}</div>
+      </section>`:''}
+
+      ${task.done ? `<section class="sheet-section">
+        <h3 class="sect-title">提醒我</h3>
+        <div class="remind-status">
+          <span class="remind-bell">${icon('bell')}</span>
+          <div class="remind-copy">
+            <strong>任务已完成，提醒已停止</strong>
+            <span>原截止：${esc(dueBase)}${task.reminder?` · 原提醒 ${esc(task.reminder)}`:''}</span>
+          </div>
+        </div>
+      </section>` : `<section class="sheet-section">
+        <h3 class="sect-title">提醒我</h3>
+        <div class="remind-status ${task.reminder?'on':''}">
+          <span class="remind-bell">${icon('bell')}</span>
+          <div class="remind-copy">
+            <strong>${task.reminder?`已设置 · ${esc(task.reminder)}`:'尚未设置提醒'}</strong>
+            ${task.reminder?`<span>${esc(dueBase)} 截止前提醒</span>`:''}
+          </div>
+          ${task.reminder?`<button class="mini-btn" type="button" data-action="clear-reminder">取消</button>`:''}
+        </div>
+        <div class="time-pills">
+          ${times.map(t=>`<label class="time-pill"><input type="radio" name="reminderTime" value="${t}" ${t===selected?'checked':''}><span>${t}</span></label>`).join('')}
+        </div>
+        <button class="btn btn-soft btn-block" type="button" data-action="set-reminder">${task.reminder?'更新提醒':'设置提醒'}</button>
+      </section>`}
+    </div>
+    <div class="sheet-footer">
+      <div class="sheet-actions">
+        <button class="btn btn-primary" type="button" data-action="dialog-toggle-done">${icon('check')}${task.done?'恢复待办':'标记完成'}</button>
+        <button class="btn btn-outline" type="button" data-action="share">${icon('users')}${task.shared?'已同步家人':'同步给家人'}</button>
+      </div>
+    </div>`;
+  $('#taskDialog').dataset.taskId = task.id;
+}
+
+function refreshSheet(task){
+  const body = $('#taskDialog .sheet-body');
+  const top = body ? body.scrollTop : 0;
+  renderSheet(task);
+  const next = $('#taskDialog .sheet-body');
+  if(next) next.scrollTop = top;
+}
+
+function openTask(id){
+  const task = getTask(id);
+  if(!task) return;
+  renderSheet(task);
+  const dialog = $('#taskDialog');
+  if(!dialog.open) dialog.showModal();
+  lockPage();
+  const body = dialog.querySelector('.sheet-body');
+  if(body) body.scrollTop = 0;
+}
+function closeSheet(){ const d=$('#taskDialog'); if(d.open) d.close(); }
+function lockPage(){ document.body.classList.add('modal-open'); }
+function unlockPage(){ if(!document.querySelector('dialog[open]')) document.body.classList.remove('modal-open'); }
+
+/* ---------- 操作 ---------- */
+function toggleDone(id, force){
+  const task = getTask(id);
+  if(!task) return;
+  task.done = typeof force==='boolean' ? force : !task.done;
+  if(task.done && task.checklist.length) task.checked = task.checklist.map(()=>true);
+  renderSummary();
+  renderTasks();
+  if($('#taskDialog').open && $('#taskDialog').dataset.taskId===id) refreshSheet(task);
+  toast(task.done ? '已完成，少一件心事' : '已恢复为待办');
+}
+
+function setReminder(id){
+  const task = getTask(id);
+  if(!task) return;
+  const picked = document.querySelector('#taskDialog input[name="reminderTime"]:checked');
+  task.reminder = picked ? picked.value : (task.reminder || '今天 20:30');
+  renderTasks();
+  if($('#taskDialog').open) refreshSheet(task);
+  toast(`已设置提醒：${task.reminder}`);
+}
+
+function clearReminder(id){
+  const task = getTask(id);
+  if(!task) return;
+  task.reminder = null;
+  renderTasks();
+  if($('#taskDialog').open) refreshSheet(task);
+  toast('已取消提醒');
+}
+
+function shareTask(id){
+  const task = getTask(id);
+  if(!task) return;
+  task.shared = true;
+  refreshSheet(task);
+  toast('已模拟同步给辰辰爸爸');
+}
+
+/* ---------- 手动添加 ---------- */
+function openAdd(){
+  $('#formSheet').innerHTML = `
+    <div class="sheet-head">
+      <p class="sheet-kicker">手动添加</p>
+      <h2 id="formDialogTitle">加一件事</h2>
+      <button class="sheet-close" type="button" data-action="close-form" aria-label="关闭">${icon('close')}</button>
+    </div>
+    <div class="sheet-body">
+      <form id="addForm" novalidate>
+        <div class="field">
+          <label for="newTitle">事项名称 <i class="required">*</i></label>
+          <input id="newTitle" maxlength="40" placeholder="例如：明早带上美术工具" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="newDue">截止时间</label>
+          <input id="newDue" type="datetime-local" value="2026-11-04T18:00" min="2026-11-03T00:00">
+        </div>
+        <div class="field">
+          <label for="newNote">备注</label>
+          <textarea id="newNote" maxlength="60" placeholder="地点、物品或家人分工（选填）"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-block" type="submit">${icon('check')}加到待办里</button>
+        </div>
+      </form>
+    </div>`;
+  const dialog = $('#formDialog');
+  dialog.showModal();
+  lockPage();
+  const body = dialog.querySelector('.sheet-body');
+  if(body) body.scrollTop = 0;
+  setTimeout(()=>$('#newTitle').focus(),60);
+
+  $('#addForm').addEventListener('submit', event=>{
+    event.preventDefault();
+    const title = $('#newTitle').value.trim();
+    if(!title){ $('#newTitle').focus(); toast('先写一下要做什么'); return; }
+    const dueValue = $('#newDue').value;
+    const note = $('#newNote').value.trim();
+    let period = 'later', dueText = '未设时间';
+    if(dueValue){
+      const [datePart,timePart] = dueValue.split('T');
+      const [,month,day] = datePart.split('-');
+      const isToday = datePart==='2026-11-03';
+      period = isToday ? 'today' : 'later';
+      dueText = `${isToday?'今天':`${Number(month)}月${Number(day)}日`} ${timePart} 前`;
+    }
+    state.customCount++;
+    state.tasks.push({
+      id:`custom-${state.customCount}`,
+      title,
+      period,
+      due:dueText,
+      hint:note ? note.slice(0,16) : '手动添加',
+      sourceIds:[],
+      quote:'这条待办由你手动添加，没有外部消息来源。',
+      checklist:[],
+      reminder:null,
+      shared:false,
+      done:false,
+      order:10+state.customCount
+    });
+    state.filter = 'all';
+    syncFilters();
+    renderAll();
+    dialog.close();
+    toast('已加入待办');
+  });
+}
+function closeForm(){ const d=$('#formDialog'); if(d.open) d.close(); }
+
+/* ---------- 其他 ---------- */
+function resetDemo(notify=true){
+  closeSheet();
+  closeForm();
+  state.tasks = clone(INITIAL_TASKS);
+  state.filter = 'all';
+  state.customCount = 0;
+  syncFilters();
+  renderAll();
+  if(notify) toast('已还原为首次打开的状态');
+}
+
+async function copyPlan(){
+  const list = state.tasks.filter(t=>!t.done).sort((a,b)=>a.order-b.order);
+  const lines = list.map((t,i)=>`${i+1}. ${t.title}（${t.due}）${t.reminder?`｜提醒 ${t.reminder}`:''}`);
+  const text = `辰辰家的待办｜11月3日 周二\n${lines.length?lines.join('\n'):'今天的待办都完成了。'}\n—— 来自「家有小事」模拟演示`;
+  try{
+    await Promise.race([
+      navigator.clipboard.writeText(text),
+      new Promise((_, reject)=>setTimeout(()=>reject(new Error('clipboard timeout')), 1200))
+    ]);
+    toast('今日安排已复制，可粘贴给家人');
+  }catch{
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    toast(ok ? '今日安排已复制，可粘贴给家人' : '浏览器未允许复制，请检查剪贴板权限');
+  }
+}
+
+/* ---------- 事件 ---------- */
+$('#taskList').addEventListener('click', event=>{
+  const card = event.target.closest('[data-task]');
+  if(!card) return;
+  const action = event.target.closest('[data-action]')?.dataset.action;
+  if(action==='toggle'){ toggleDone(card.dataset.task); return; }
+  openTask(card.dataset.task);
+});
+
+$$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>setFilter(btn.dataset.filter)));
+
+$('#taskDialog').addEventListener('click', event=>{
+  const btn = event.target.closest('[data-action]');
+  if(!btn) return;
+  const id = $('#taskDialog').dataset.taskId;
+  const actions = {
+    'close-sheet':closeSheet,
+    'dialog-toggle-done':()=>toggleDone(id),
+    'set-reminder':()=>setReminder(id),
+    'clear-reminder':()=>clearReminder(id),
+    share:()=>shareTask(id)
+  };
+  actions[btn.dataset.action]?.();
+});
+
+$('#taskDialog').addEventListener('change', event=>{
+  if(!event.target.matches('[data-check-index]')) return;
+  const task = getTask($('#taskDialog').dataset.taskId);
+  if(!task) return;
+  const index = Number(event.target.dataset.checkIndex);
+  task.checked = task.checked || task.checklist.map(()=>false);
+  task.checked[index] = event.target.checked;
+});
+
+$('#formDialog').addEventListener('click', event=>{
+  if(event.target.closest('[data-action="close-form"]')) closeForm();
+});
+
+[$('#taskDialog'), $('#formDialog')].forEach(dialog=>{
+  dialog.addEventListener('close', unlockPage);
+  dialog.addEventListener('click', event=>{
+    if(event.target!==dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) dialog.close();
+  });
+});
+
+$('#addBtn').addEventListener('click', openAdd);
+$('#copyBtn').addEventListener('click', copyPlan);
+$('#resetBtn').addEventListener('click', ()=>resetDemo());
+$('#fullscreenBtn').addEventListener('click', async ()=>{
+  try{
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    else toast('当前浏览器不支持全屏，可按 F11');
+  }catch{
+    toast('无法进入全屏，可按 F11 切换');
+  }
+});
+
+/* 只读状态，供本地 QA 脚本使用。 */
+window.__PARENT_DEMO__ = {
+  getState:()=>({
+    tasks:clone(state.tasks),
+    filter:state.filter,
+    messageCount:Object.keys(MESSAGES).length,
+    importantMessageCount:Object.values(MESSAGES).filter(m=>m.important).length
+  }),
+  reset:()=>resetDemo(false),
+  openTask,
+  toggleDone,
+  setReminder,
+  setFilter
+};
+
+renderAll();
+</script>
+</body>
+</html>

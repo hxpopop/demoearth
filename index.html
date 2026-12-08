@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070C0A">
+<meta name="description" content="DemoEarth 厅店 AI 体验区：点选 AI 周末旅行、AI 试卷体检、AI 老照片修复，用示例体验 AI 能力；更个性化的结果由 TeleAgent 承接。">
+<title>DemoEarth · 厅店 AI 体验区</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050A14'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='none' stroke='%23E9C98A' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='4.4' fill='none' stroke='%236FD3BD' stroke-width='1.4'/%3E%3Cellipse cx='16' cy='16' rx='8.4' ry='3.4' fill='none' stroke='%23E9C98A' stroke-width='1' opacity='.7' transform='rotate(-24 16 16)'/%3E%3C/svg%3E">
+<style>
+/* ==========================================================================
+   DemoEarth · AI 场景探索馆
+   深蓝沉浸背景 / 轻科技场景卡 / 两组场景切换 / 离线可用
+
+   厅店版式（v8 折中方案）：
+   - 卡面保留 B 版大插画与箭头语言，补回 A 版的状态、身份、能力标签和主操作
+   - 卡片下方新增 TeleAgent 承接区：锁标 + 承接说明 + 三步流程 + 主次操作
+   - 桌面 16:9 一屏放完（1080p / 1440p / 768p 均已验证无纵向滚动）
+   - 待机 6 秒后轮流点亮卡片；120 秒无人操作自动回到三个体验场景
+   ========================================================================== */
+
+:root{
+  --bg:#070C0A;
+  --bg-2:#0B110E;
+  --ink:#F3F6F1;
+  --muted:rgba(235,243,236,.68);
+  --muted-2:rgba(235,243,236,.5);
+  --gold:#E3C08A;
+  --gold-2:#F8EAC8;
+  --gold-3:#A97E45;
+  --teal:#63D9C2;
+  --violet:#8FE0D0;
+  --amber:#FFC46B;
+  --line:rgba(233,201,138,.16);
+  --glass:rgba(12,19,32,.72);
+
+  --font-sans:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+  --font-tech:"Bahnschrift","DIN Alternate","Segoe UI","PingFang SC",sans-serif;
+  --font-serif:"Songti SC","STSong","SimSun",Georgia,serif;
+
+  --ease:cubic-bezier(.22,.8,.28,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  line-height:1.6;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+ul{list-style:none}
+::selection{background:rgba(233,201,138,.25)}
+:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+
+/* ---------- 背景：光晕 / 星尘 / 符文环 ---------- */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 52% 44% at 50% 34%, rgba(28,84,72,.32), transparent 68%),
+    radial-gradient(ellipse 40% 36% at 16% 84%, rgba(18,96,82,.15), transparent 70%),
+    radial-gradient(ellipse 38% 34% at 86% 78%, rgba(118,82,38,.14), transparent 70%),
+    linear-gradient(180deg,#070C0A 0%,#0A110D 46%,#050907 100%);
+}
+.bg::after{
+  content:"";position:absolute;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  opacity:.035;
+  mix-blend-mode:overlay;
+}
+.bg__halo{
+  position:absolute;left:50%;top:46%;width:min(1180px,78vw);aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 50% 50%, rgba(233,201,138,.08) 0%, rgba(111,211,189,.045) 34%, transparent 64%);
+  filter:blur(20px);
+  opacity:.85;
+}
+.bg__ring{
+  position:absolute;left:50%;top:50%;width:min(1320px,88vw);aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  opacity:.34;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 32%, rgba(0,0,0,.55) 60%, transparent 78%);
+          mask-image:radial-gradient(circle at 50% 50%, #000 32%, rgba(0,0,0,.55) 60%, transparent 78%);
+}
+.bg__ring svg{width:100%;height:100%;display:block}
+.bg__beam{
+  position:absolute;left:50%;top:0;width:1px;height:100%;
+  background:linear-gradient(180deg,transparent,rgba(233,201,138,.07) 30%,rgba(111,211,189,.07) 70%,transparent);
+  opacity:.32;
+}
+.bg__horizon{
+  position:absolute;left:50%;bottom:-38%;width:150%;height:52%;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 100%, rgba(111,211,189,.08), transparent 62%);
+  filter:blur(32px);
+}
+#dust{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+
+/* ---------- 页面骨架 ---------- */
+.page{position:relative;z-index:2;width:100%;max-width:1600px;margin:0 auto;padding:0 clamp(24px,3.4vw,52px);display:flex;flex-direction:column;flex:1}
+
+/* ---------- 顶栏 ---------- */
+.topbar{height:80px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:13px;text-decoration:none;color:inherit}
+.brand__mark{
+  width:36px;height:36px;flex:0 0 auto;
+  filter:drop-shadow(0 0 12px rgba(233,201,138,.25));
+  transition:transform .5s var(--ease-out);
+}
+.brand:hover .brand__mark{transform:rotate(30deg)}
+.brand__txt{display:flex;flex-direction:column;line-height:1.15}
+.brand__name{
+  font-family:var(--font-tech);
+  font-size:14px;font-weight:600;letter-spacing:.34em;
+  color:#F6EBD2;
+}
+.brand__sub{font-size:11px;letter-spacing:.2em;color:rgba(233,201,138,.6);margin-top:3px}
+.topbar__right{display:flex;align-items:center;gap:22px}
+.status{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:6px 12px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.025);
+  font-size:11.5px;letter-spacing:.06em;color:rgba(228,238,252,.64);
+}
+.status svg{width:13px;height:13px;color:#54E6B8;flex:0 0 auto}
+.status i{
+  width:5px;height:5px;border-radius:50%;background:#54E6B8;
+  box-shadow:0 0 8px #54E6B8;animation:blink 2.8s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.28}}
+
+/* ---------- 主视觉标题 ---------- */
+.hero{text-align:center;padding-top:clamp(6px,2vh,24px)}
+.hero__sub{margin-top:10px;font-size:clamp(11.5px,1.2vh,13.5px);letter-spacing:.06em;color:rgba(233,243,236,.6)}
+.hero__sub b{color:rgba(248,234,200,.92);font-weight:600}
+.hero__title{
+  margin-top:0;
+  font-size:clamp(38px,4vw,64px);
+  font-weight:800;
+  line-height:1.15;
+  letter-spacing:.08em;
+  text-indent:.08em;
+  background:linear-gradient(180deg,#FFFDF6 0%,#FAEFD9 38%,#E4C691 72%,#C29A5C 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 6px 22px rgba(233,201,138,.14));
+}
+.hero__title em{
+  font-style:normal;
+  position:relative;
+}
+.hero__title em::after{
+  content:"";position:absolute;left:2%;right:2%;bottom:-7px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(79,232,208,.45),rgba(233,201,138,.55),transparent);
+  opacity:.5;
+}
+.stage-tabs{
+  margin:clamp(14px,2vh,22px) auto 0;
+  display:inline-flex;align-items:center;gap:4px;padding:4px;
+  border-radius:999px;
+  border:1px solid rgba(233,201,138,.2);
+  background:rgba(10,18,14,.76);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 14px 32px -20px #000;
+}
+.stage-tab{
+  display:inline-flex;align-items:center;gap:8px;
+  height:36px;padding:0 16px;border-radius:999px;
+  font-size:13px;font-weight:500;letter-spacing:.05em;
+  color:rgba(228,238,252,.62);
+  transition:color .28s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease);
+}
+.stage-tab svg{width:14px;height:14px;flex:0 0 auto;opacity:.72;transition:opacity .28s var(--ease)}
+.stage-tab em{
+  font-style:normal;font-family:var(--font-tech);font-size:11px;
+  padding:1px 6px;border-radius:999px;
+  background:rgba(255,255,255,.06);color:rgba(228,238,252,.55);
+  transition:.28s var(--ease);
+}
+.stage-tab:hover{color:rgba(248,234,200,.9)}
+.stage-tab.is-active{
+  color:#241B0D;font-weight:700;
+  background:linear-gradient(180deg,#F8E8C4 0%,#E3C08A 100%);
+  box-shadow:0 6px 18px -8px rgba(233,201,138,.75);
+}
+.stage-tab.is-active svg{opacity:1}
+.stage-tab.is-active em{background:rgba(36,27,13,.14);color:#241B0D}
+
+/* ---------- 卡片区 ---------- */
+.cards{
+  margin-top:clamp(24px,4.2vh,44px);
+  position:relative;
+  display:flex;justify-content:center;align-items:stretch;
+  gap:clamp(18px,1.9vw,32px);
+  perspective:1700px;
+}
+.cards.no-anim .card__inner{animation:none}
+.cards.is-switching .card{
+  opacity:0;transform:translate3d(0,-8px,0);
+  transition:opacity .2s ease,transform .2s ease;
+  pointer-events:none;
+}
+.cards.is-entering .card{opacity:0;transform:translate3d(0,10px,0);transition:none}
+.cards.is-entering.is-entered .card{
+  opacity:1;transform:none;
+  transition:opacity .26s ease,transform .26s ease;
+  transition-delay:calc(var(--i,0)*.02s);
+}
+.card{
+  --accent:#6FD3BD;
+  --lift:0px;
+  --rx:0deg;
+  --ry:0deg;
+  --mx:50%;
+  --my:50%;
+  position:relative;
+  width:clamp(296px,19.4vw,372px);
+  height:clamp(436px,47.4vh,522px);
+  flex:0 0 auto;
+  border:1px solid rgba(233,201,138,.16);
+  border-radius:15px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.05), transparent 62%),
+    linear-gradient(168deg, rgba(16,26,22,.94) 0%, rgba(8,14,11,.965) 58%, rgba(6,10,8,.985) 100%);
+  box-shadow:
+    0 30px 70px -40px #000,
+    inset 0 1px 0 rgba(255,255,255,.06);
+  transform:translate3d(0,var(--lift),0) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style:preserve-3d;
+  transition:transform .45s var(--ease-out), border-color .35s var(--ease), box-shadow .4s var(--ease);
+  outline:none;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+/* 入场动画放在内层，避免与卡片的悬停/待机抬升争夺 transform。 */
+.card__inner{
+  animation:cardIn .62s var(--ease-out) backwards;
+  animation-delay:calc(.06s + var(--i,0)*.06s);
+}
+@keyframes cardIn{
+  from{opacity:0;transform:translate3d(0,24px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.card:hover,.card:focus-visible{
+  --lift:-10px;
+  border-color:var(--accent);
+  box-shadow:
+    0 38px 80px -42px #000,
+    0 0 40px -22px var(--accent),
+    inset 0 1px 0 rgba(255,255,255,.1);
+}
+.card:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+.card.is-pressed{transform:translate3d(0,-4px,0) scale(.985);opacity:.92}
+
+/* 卡片内发光 / 聚光 / 扫光 */
+.card__inner{
+  position:relative;height:100%;border-radius:14px;overflow:hidden;
+  padding:18px 22px 0;
+  display:flex;flex-direction:column;
+}
+.card__glow{
+  position:absolute;left:50%;top:-10%;width:130%;height:62%;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 40%, var(--accent), transparent 64%);
+  opacity:.07;filter:blur(28px);
+  transition:opacity .45s var(--ease);
+  pointer-events:none;
+}
+.card:hover .card__glow{opacity:.15}
+.card__spot{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(340px circle at var(--mx) var(--my), rgba(255,255,255,.06), transparent 62%);
+  opacity:0;transition:opacity .4s var(--ease);
+}
+.card:hover .card__spot{opacity:1}
+.card__sweep{
+  position:absolute;top:0;left:-60%;width:42%;height:100%;z-index:2;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.05),transparent);
+  transform:skewX(-12deg);
+  transition:left .9s var(--ease);
+}
+.card:hover .card__sweep{left:118%}
+.card__hline{
+  position:absolute;left:12%;right:12%;top:0;height:1px;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(233,201,138,.42),transparent);
+  opacity:.6;
+}
+.card:hover .card__hline{background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.9}
+
+/* 四角金属括线 */
+.corner{position:absolute;width:15px;height:15px;z-index:4;pointer-events:none;opacity:.5;transition:.35s var(--ease)}
+.corner::before,.corner::after{content:"";position:absolute;background:rgba(233,201,138,.8)}
+.corner::before{width:100%;height:1px}
+.corner::after{width:1px;height:100%}
+.corner.tl{top:8px;left:8px}
+.corner.tr{top:8px;right:8px;transform:rotate(90deg)}
+.corner.br{bottom:8px;right:8px;transform:rotate(180deg)}
+.corner.bl{bottom:8px;left:8px;transform:rotate(270deg)}
+.card:hover .corner{opacity:.9}
+.card:hover .corner::before,.card:hover .corner::after{background:var(--accent)}
+
+/* 卡片头部 */
+.card__head{
+  position:relative;z-index:5;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  height:24px;
+}
+.card__cat{
+  font-size:11px;letter-spacing:.16em;color:rgba(233,201,138,.72);
+}
+.card__state{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:10.5px;letter-spacing:.08em;color:rgba(228,238,252,.42);
+  white-space:nowrap;
+}
+.card__state i{width:4px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);opacity:.9}
+.card--future .card__state{color:rgba(233,201,138,.62)}
+.card--future .card__state i{background:var(--gold);box-shadow:0 0 6px rgba(233,201,138,.6)}
+
+/* 卡面图 */
+.card__art{
+  position:relative;z-index:4;
+  flex:0 0 42%;
+  min-height:0;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  margin-top:2px;
+}
+.card__art svg.emblem{
+  width:100%;height:100%;max-width:224px;max-height:100%;
+  display:block;
+  filter:drop-shadow(0 10px 22px rgba(0,0,0,.5));
+  transform:translateZ(24px);
+  transition:transform .55s var(--ease-out);
+}
+.card:hover .card__art svg.emblem{transform:translateZ(30px) translateY(-3px) scale(1.015)}
+.card__motes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.card__motes span{
+  position:absolute;width:var(--s,2px);height:var(--s,2px);border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 5px var(--accent);
+  opacity:0;
+  animation:moteDrift var(--d,8s) linear infinite;
+  animation-delay:var(--delay,0s);
+}
+@keyframes moteDrift{
+  0%{opacity:0;transform:translate3d(0,10px,0) scale(.6)}
+  25%{opacity:.45}
+  70%{opacity:.25}
+  100%{opacity:0;transform:translate3d(4px,-38px,0) scale(1)}
+}
+
+/* 卡片文字 */
+.card__body{position:relative;z-index:5;padding-top:4px;flex:1;display:flex;flex-direction:column;transform:translateZ(16px)}
+.card__name{
+  font-size:clamp(25px,1.85vw,31px);
+  font-weight:800;letter-spacing:.07em;line-height:1.25;
+  color:#F7FAFF;
+  text-shadow:0 2px 22px rgba(0,0,0,.45);
+}
+.card__role{
+  margin-top:7px;
+  font-size:13px;letter-spacing:.08em;
+  color:var(--accent);
+  opacity:1;
+}
+.card__desc{
+  margin-top:11px;
+  font-size:15px;line-height:1.85;letter-spacing:.02em;
+  color:rgba(228,238,252,.72);
+  text-wrap:pretty;
+}
+.card__cap{margin-top:auto;padding-top:16px}
+.card__capLabel{
+  font-size:11px;letter-spacing:.12em;color:rgba(228,238,252,.4);
+  margin-bottom:8px;
+}
+.card__tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:0;padding-bottom:0}
+.card__tags li{
+  font-size:11.5px;letter-spacing:.04em;
+  color:rgba(228,238,252,.66);
+  padding:5px 10px;
+  border:1px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.032);
+  border-radius:3px;
+  display:inline-flex;align-items:center;gap:6px;
+  transition:.3s var(--ease);
+}
+.card__tags li::before{
+  content:"";width:3px;height:3px;background:var(--accent);transform:rotate(45deg);opacity:.75;
+}
+.card:hover .card__tags li{border-color:rgba(255,255,255,.15);color:rgba(238,246,255,.8)}
+
+/* 卡片底部主操作：A 的明确入口 + B 的箭头语言 */
+.card__cta{
+  position:relative;z-index:5;
+  margin-top:14px;height:48px;padding:0 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:1px solid rgba(var(--accent-rgb,111,211,189),.4);
+  border-radius:6px;
+  background:linear-gradient(180deg,rgba(var(--accent-rgb,111,211,189),.16),rgba(var(--accent-rgb,111,211,189),.055));
+  color:var(--accent);
+  font-size:14px;font-weight:600;letter-spacing:.1em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .3s var(--ease),background .3s var(--ease),box-shadow .3s var(--ease);
+  transform:translateZ(12px);
+}
+.card__cta svg{width:17px;height:17px;flex:0 0 auto;transition:transform .35s var(--ease-out)}
+.card:hover .card__cta,.card:focus-visible .card__cta,.card.is-attract .card__cta{
+  border-color:var(--accent);
+  background:linear-gradient(180deg,rgba(var(--accent-rgb,111,211,189),.26),rgba(var(--accent-rgb,111,211,189),.1));
+  box-shadow:0 0 30px -14px var(--accent),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.card:hover .card__cta svg,.card:focus-visible .card__cta svg,.card.is-attract .card__cta svg{transform:translateX(4px)}
+.card.is-pressed .card__cta{
+  background:linear-gradient(180deg,rgba(var(--accent-rgb,111,211,189),.34),rgba(var(--accent-rgb,111,211,189),.16));
+}
+
+/* ---------- 打开的轻过场 ---------- */
+.route{
+  position:fixed;inset:0;z-index:90;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(4,7,13,.78);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .22s ease,visibility .22s;
+}
+.route.is-on{opacity:1;visibility:visible;pointer-events:all}
+.route__panel{text-align:center;transform:translateY(8px);transition:transform .28s var(--ease-out)}
+.route.is-on .route__panel{transform:none}
+.route__label{font-size:12px;letter-spacing:.16em;color:rgba(233,201,138,.72)}
+.route__name{
+  margin-top:10px;font-size:clamp(24px,2.2vw,34px);font-weight:700;
+  letter-spacing:.08em;color:#F8F3E8;
+}
+.route__name::after{
+  content:"";display:block;width:48px;height:1px;margin:16px auto 0;
+  background:var(--accent,#E9C98A);opacity:.7;
+}
+.route__line{width:170px;height:2px;margin:24px auto 0;background:rgba(255,255,255,.08);overflow:hidden;border-radius:2px}
+.route__line i{
+  display:block;width:38%;height:100%;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  animation:routeSlide 1s ease-in-out infinite;
+}
+@keyframes routeSlide{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+
+/* ---------- 弹层 ---------- */
+.modal{
+  position:fixed;inset:0;z-index:95;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  background:rgba(2,5,10,.74);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  opacity:0;visibility:hidden;transition:opacity .35s var(--ease),visibility .35s;
+}
+.modal.is-on{opacity:1;visibility:visible}
+.modal__panel{
+  position:relative;width:min(680px,100%);
+  max-height:min(88vh,800px);overflow:auto;
+  padding:36px 42px 32px;
+  background:
+    radial-gradient(110% 60% at 50% 0%, rgba(233,201,138,.09), transparent 60%),
+    linear-gradient(170deg,#101824 0%,#080D16 60%,#060A11 100%);
+  border:1px solid rgba(233,201,138,.24);
+  border-radius:14px;
+  box-shadow:0 50px 120px -40px #000, inset 0 1px 0 rgba(255,255,255,.07);
+  transform:translateY(16px) scale(.985);
+  transition:transform .35s var(--ease-out);
+}
+.modal.is-on .modal__panel{transform:none}
+.modal__panel::-webkit-scrollbar{width:6px}
+.modal__panel::-webkit-scrollbar-thumb{background:rgba(233,201,138,.22);border-radius:6px}
+.modal__panel::before{
+  content:"";position:absolute;left:14%;right:14%;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(233,201,138,.8),transparent);
+}
+.modal__close{
+  position:absolute;top:16px;right:16px;width:32px;height:32px;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(255,255,255,.12);border-radius:50%;
+  color:rgba(228,238,252,.55);transition:.3s var(--ease);
+}
+.modal__close:hover{color:#fff;border-color:rgba(233,201,138,.6);transform:rotate(90deg)}
+.modal__kicker{font-size:10px;letter-spacing:.28em;color:rgba(233,201,138,.68)}
+.modal__title{margin-top:12px;font-size:28px;font-weight:800;letter-spacing:.04em;color:#F8F2E6;line-height:1.35}
+.modal__lead{margin-top:12px;font-size:14.5px;line-height:1.9;color:rgba(222,234,250,.7);letter-spacing:.02em}
+.modal__prompt{
+  margin-top:24px;position:relative;
+  border:1px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.03);
+  border-radius:6px;padding:16px 18px;
+}
+.modal__promptLabel{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  font-size:11.5px;letter-spacing:.08em;color:rgba(233,201,138,.68);
+}
+.modal__prompt p{
+  margin-top:10px;font-size:14px;line-height:1.9;color:rgba(235,243,255,.82);
+}
+.modal__copy{
+  font-size:12px;letter-spacing:.04em;color:rgba(228,238,252,.68);
+  display:inline-flex;align-items:center;gap:5px;
+  border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:2px;transition:.3s;
+}
+.modal__copy:hover{color:#F8EAC8;border-color:rgba(233,201,138,.6)}
+.modal__note{
+  margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.06);
+  font-size:12px;line-height:1.7;letter-spacing:.02em;color:rgba(228,238,252,.48);
+  display:flex;align-items:flex-start;gap:8px;
+}
+.modal__note i{flex:0 0 auto;width:4px;height:4px;border-radius:50%;background:#54E6B8;box-shadow:0 0 7px #54E6B8;margin-top:8px}
+
+/* ---------- 首页 TA 需求表单 ---------- */
+.ta-form{display:grid;gap:16px;margin-top:20px;min-width:0}
+.ta-form__fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ta-form__field{display:grid;gap:5px;min-width:0;font-size:13px;font-weight:600;color:var(--gold-2)}
+.ta-form__field--wide{grid-column:1/-1}
+.ta-form__optional{font-weight:400;color:var(--muted)}
+.ta-form :is(input,select,textarea){
+  width:100%;min-width:0;min-height:44px;padding:9px 12px;
+  font:inherit;font-weight:400;font-size:16px;line-height:1.5;color:var(--ink);
+  border:1px solid rgba(233,201,138,.24);border-radius:7px;background:#0C131E;
+  color-scheme:dark;
+}
+.ta-form :is(input,textarea)::placeholder{color:#98A8BA}
+.ta-form__toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.ta-form__skill,.ta-form__guide{font-size:13px;color:var(--muted);line-height:1.65}
+.ta-form__sample{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:7px;color:var(--gold-2)}
+.ta-form textarea{font-size:14px;resize:vertical;min-height:110px;user-select:text}
+.ta-form__actions{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.ta-form__actions .btn-primary{min-height:44px}
+.ta-form__actions .btn-primary:disabled{opacity:.55;cursor:default;pointer-events:none}
+.ta-form__status{font-size:13px;color:var(--gold-2)}
+@media(max-width:480px){
+  #modal{padding:12px}
+  #modal .modal__panel{padding:22px 18px;max-height:92dvh}
+  #modal .modal__title{font-size:23px;padding-right:38px}
+  .ta-form{gap:12px}
+  .ta-form__fields{grid-template-columns:minmax(0,1fr);gap:9px}
+}
+
+/* ---------- 未来场景弹层 ---------- */
+.future-scene{
+  margin-top:18px;padding:12px 15px;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  border:1px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.03);
+  border-radius:5px;
+}
+.future-scene__name{font-size:17px;font-weight:700;letter-spacing:.03em;color:#F8F2E6}
+.future-scene__role{font-size:13.5px;color:var(--accent)}
+.future-block{margin-top:20px}
+.future-block__label{font-size:12.5px;letter-spacing:.04em;color:rgba(233,201,138,.7);margin-bottom:9px}
+.future-chips{display:flex;flex-wrap:wrap;gap:8px}
+.future-chip{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:13.5px;padding:8px 14px;border-radius:4px;
+  border:1px solid rgba(233,201,138,.25);
+  background:rgba(233,201,138,.06);
+  color:rgba(248,234,200,.92);
+  transition:.25s var(--ease);
+}
+.future-chip:hover{border-color:rgba(233,201,138,.6);background:rgba(233,201,138,.11)}
+.future-chip svg{width:12px;height:12px;opacity:.55}
+.future-steps{
+  margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;
+  font-size:13px;color:rgba(228,238,252,.6);
+}
+.future-steps span{display:inline-flex;align-items:center;gap:6px}
+.future-steps b{
+  width:18px;height:18px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:600;color:rgba(248,234,200,.9);
+  border:1px solid rgba(233,201,138,.35);
+}
+.future-steps em{font-style:normal;color:rgba(233,201,138,.4)}
+.future-note{
+  margin-top:18px;padding-top:15px;border-top:1px solid rgba(255,255,255,.06);
+  font-size:12.5px;line-height:1.75;color:rgba(228,238,252,.52);
+}
+.future-note--warn{color:rgba(255,196,107,.72)}
+
+/* ---------- 轻提示 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:34px;z-index:99;
+  transform:translate(-50%,18px);
+  padding:12px 22px;
+  background:rgba(12,19,31,.94);
+  border:1px solid rgba(233,201,138,.3);
+  border-radius:4px;
+  font-size:12px;letter-spacing:.06em;color:rgba(244,249,255,.82);
+  box-shadow:0 20px 50px -20px #000,0 0 30px -14px rgba(233,201,138,.4);
+  opacity:0;visibility:hidden;
+  transition:.4s var(--ease);
+  white-space:nowrap;
+  max-width:calc(100vw - 40px);
+}
+.toast.is-on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.toast b{color:var(--gold-2);font-weight:600}
+
+/* ==========================================================================
+   厅店版式层：一屏展示 / 大点击区 / TeleAgent 承接
+   ========================================================================== */
+body{touch-action:manipulation}
+.page{
+  --card-w:clamp(292px,20vw,400px);
+  --cards-gap:clamp(16px,1.7vw,28px);
+  max-width:1720px;-webkit-user-select:none;user-select:none;
+}
+.modal__prompt p,.future-scene,.future-note,.modal__lead{-webkit-user-select:text;user-select:text}
+
+/* 主视觉：随视口高度收缩，保证一屏展示 */
+.hero__title{margin-top:0;font-size:clamp(34px,min(3.85vw,5.8vh),66px)}
+.topbar{height:clamp(56px,7.4vh,78px)}
+
+/* 卡片：更大画幅 + 精炼层级 */
+.cards{margin-top:clamp(16px,2.8vh,32px);gap:var(--cards-gap);align-items:stretch}
+.card{
+  --accent-rgb:111,211,189;
+  width:var(--card-w);
+  height:auto;min-height:0;
+  display:flex;flex-direction:column;
+  border-radius:16px;
+}
+.card__inner{flex:1;height:100%;padding:clamp(15px,2.1vh,22px) clamp(16px,1.6vw,22px) clamp(16px,2.1vh,22px);border-radius:15px}
+.card__head{height:26px;flex:0 0 auto}
+.card__cat{font-size:clamp(10.5px,1.05vh,12px);letter-spacing:.14em;color:rgba(233,201,138,.78)}
+.card__state{font-size:clamp(10.5px,1.05vh,12px);letter-spacing:.06em;color:#C9EDE2}
+.card__state i{width:5px;height:5px;box-shadow:0 0 8px var(--accent)}
+.card--future .card__state{padding:3px 9px;border:1px solid rgba(233,201,138,.45);border-radius:999px;background:rgba(233,201,138,.1);color:#F8EAC8;font-weight:600}
+.card--future .card__state i{display:none}
+.card__art{flex:0 0 auto;height:clamp(150px,21vh,240px);margin:4px 0 6px}
+.card__art svg.emblem{max-width:min(100%,228px)}
+.card__body{flex:1;padding-top:2px;display:flex;flex-direction:column}
+.card__name{font-size:clamp(24px,1.7vw,30px);letter-spacing:.03em;line-height:1.2;color:#F7FAFF}
+.card__desc{margin-top:8px;font-size:clamp(13.5px,1.45vh,15px);line-height:1.55;letter-spacing:.01em;color:rgba(235,243,236,.78)}
+.card__cap{padding-top:clamp(12px,1.7vh,18px)}
+.card__tags{gap:6px}
+.card__tags li{font-size:clamp(10.5px,1.15vh,12px);padding:4px 9px;color:rgba(235,243,236,.72)}
+.card__cta{height:clamp(44px,5.4vh,50px);font-size:clamp(13px,1.45vh,15px)}
+.card--future .card__art{height:clamp(140px,19vh,210px)}
+.card--future .card__name{font-size:clamp(22px,1.55vw,28px)}
+.card--future .card__desc{margin-top:8px;font-size:clamp(13px,1.35vh,14.5px);color:rgba(235,243,236,.74)}
+
+/* ---------- TeleAgent 底部 Dock ---------- */
+.handoff{
+  position:relative;
+  margin:clamp(16px,2.5vh,28px) auto 0;
+  width:min(calc(var(--card-w) * 3 + var(--cards-gap) * 2 + 48px),100%);
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:clamp(18px,2.4vw,36px);
+  padding:clamp(12px,1.7vh,18px) clamp(18px,2.2vw,28px);
+  border:1px solid rgba(233,201,138,.22);
+  border-radius:16px;
+  background:
+    radial-gradient(120% 150% at 6% 0%, rgba(99,217,194,.08), transparent 58%),
+    linear-gradient(115deg, rgba(15,26,21,.92) 0%, rgba(8,14,11,.96) 62%, rgba(7,12,10,.98) 100%);
+  box-shadow:0 34px 80px -56px #000,inset 0 1px 0 rgba(255,255,255,.06);
+}
+.handoff::before{
+  content:"";position:absolute;left:9%;right:9%;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(233,201,138,.62),rgba(99,217,194,.45),rgba(233,201,138,.62),transparent);
+  opacity:.72;
+}
+.ta-lockup{display:inline-flex;align-items:center;gap:12px}
+.ta-lockup__icon{
+  width:clamp(36px,4.2vh,44px);height:clamp(36px,4.2vh,44px);
+  display:grid;place-items:center;flex:0 0 auto;
+  border-radius:11px;
+  border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 26px -18px rgba(91,124,255,.85);
+}
+.ta-lockup__icon img{width:70%;height:70%;display:block}
+.ta-lockup__text{display:flex;flex-direction:column;line-height:1.2;white-space:nowrap}
+.ta-lockup__text b{font-family:var(--font-tech);font-size:clamp(14px,1.5vh,16.5px);font-weight:600;letter-spacing:.02em;color:#F6F1E4}
+.ta-lockup__text small{margin-top:3px;font-size:clamp(9.5px,1vh,11px);letter-spacing:.14em;color:rgba(233,201,138,.66)}
+.handoff__copy{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+.handoff__lead{min-width:0}
+.handoff__title{font-size:clamp(15px,min(1.22vw,1.75vh),19px);font-weight:700;letter-spacing:.03em;line-height:1.35;color:#F8F3E6}
+.handoff__sub{margin-top:4px;font-size:clamp(11px,min(.8vw,1.2vh),13px);line-height:1.6;color:rgba(233,243,236,.62)}
+.handoff__steps{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.handoff__step{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px 4px 6px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025);
+  font-size:clamp(10.5px,1.1vh,12px);letter-spacing:.02em;color:rgba(233,243,236,.76);white-space:nowrap;
+}
+.handoff__step b{
+  width:18px;height:18px;flex:0 0 auto;display:grid;place-items:center;
+  border-radius:50%;border:1px solid rgba(233,201,138,.38);background:rgba(233,201,138,.1);
+  font-size:10px;font-weight:600;color:rgba(248,234,200,.92);
+}
+.handoff__steps em{font-style:normal;font-size:.85em;color:rgba(233,201,138,.38)}
+.handoff__actions{display:flex;align-items:center;flex:0 0 auto;width:auto}
+.btn-primary{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  height:clamp(42px,5vh,46px);padding:0 20px;border-radius:8px;white-space:nowrap;
+  background:linear-gradient(180deg,#F8E8C4 0%,#E6C48F 55%,#CBA167 100%);
+  color:#241B0D;font-size:clamp(13px,1.4vh,14.5px);font-weight:700;letter-spacing:.06em;
+  box-shadow:0 16px 34px -20px rgba(233,201,138,.85),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:filter .3s var(--ease),box-shadow .3s var(--ease),transform .3s var(--ease);
+}
+.btn-primary svg{width:16px;height:16px;flex:0 0 auto}
+.btn-primary:hover{filter:brightness(1.06);box-shadow:0 20px 40px -20px rgba(233,201,138,.95),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-primary:active{transform:translateY(1px)}
+
+/* ---------- 页脚 ---------- */
+.footer{
+  margin-top:auto;
+  padding:clamp(10px,1.8vh,16px) 0 clamp(10px,1.5vh,14px);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  border-top:1px solid rgba(255,255,255,.05);
+  font-size:clamp(10px,1.05vh,11.5px);letter-spacing:.05em;color:rgba(228,238,252,.42);
+}
+.footer__left{display:flex;align-items:center;gap:9px;min-width:0}
+.footer__brand{font-family:var(--font-tech);font-size:1.02em;letter-spacing:.2em;color:rgba(233,201,138,.6);white-space:nowrap}
+.footer__dot{width:3px;height:3px;flex:0 0 auto;border-radius:50%;background:rgba(233,201,138,.38)}
+.footer__mid{display:flex;align-items:baseline;gap:6px;font-family:var(--font-tech);letter-spacing:.08em;color:rgba(233,201,138,.58);white-space:nowrap}
+.footer__mid b{font-size:clamp(12px,1.35vh,14px);font-weight:700;letter-spacing:.01em;color:rgba(248,234,200,.9)}
+.footer__right{display:flex;align-items:center;gap:8px;justify-content:flex-end;min-width:0}
+.footer__hint{white-space:nowrap}
+.footer__beian{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:rgba(228,238,252,.42);text-decoration:none;font-family:var(--font-tech);letter-spacing:.08em}
+.footer__beian img{display:block;width:14px;height:16px;flex:0 0 auto;opacity:.85}
+.footer__beian:hover{color:rgba(248,234,200,.9)}
+
+/* 待机吸引：无人操作时轮流点亮卡片，提示可以点 */
+.card.is-attract{
+  --lift:-6px;
+  border-color:rgba(var(--accent-rgb,111,211,189),.55);
+  box-shadow:0 36px 78px -44px #000,0 0 36px -20px var(--accent),inset 0 1px 0 rgba(255,255,255,.09);
+}
+.card.is-attract .card__glow{opacity:.14}
+
+/* 触屏与可读性兜底 */
+.modal__close{min-width:44px;min-height:44px}
+.future-chip,.modal__copy{min-height:44px}
+
+/* 触屏设备不保留粘滞 hover，避免卡片停在抬起状态 */
+@media(hover:none){
+  .card:hover{--lift:0px;border-color:rgba(233,201,138,.16);box-shadow:0 30px 70px -40px #000,inset 0 1px 0 rgba(255,255,255,.06)}
+  .card:hover .card__cta{border-color:rgba(var(--accent-rgb,111,211,189),.4);background:linear-gradient(180deg,rgba(var(--accent-rgb,111,211,189),.16),rgba(var(--accent-rgb,111,211,189),.055));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+  .card:hover .card__cta svg{transform:none}
+  .card:hover .card__glow{opacity:.07}
+  .card:hover .corner{opacity:.5}
+  .card:hover .card__art svg.emblem{transform:translateZ(24px)}
+  .card:hover .card__tags li{border-color:rgba(255,255,255,.09);color:rgba(235,243,236,.7)}
+  .card:active{--lift:-3px;border-color:rgba(var(--accent-rgb,111,211,189),.5)}
+}
+
+/* ---------- 响应式：桌面一屏，窄屏纵向堆叠 ---------- */
+@media(max-width:1200px){
+  .page{--cards-gap:16px;--card-w:clamp(272px,28.6vw,320px)}
+  .handoff{gap:18px;padding:12px 20px}
+}
+@media(max-width:960px){
+  .page{padding:0 20px;max-width:none}
+  .topbar{height:64px}
+  .status{display:none}
+  .hero{padding-top:6px}
+  .hero__title{font-size:clamp(28px,6.4vw,42px);letter-spacing:.05em}
+  .cards{flex-direction:column;align-items:center;gap:16px;perspective:none;margin-top:20px}
+  .card{width:min(440px,100%)}
+  .card__inner{padding:16px 18px 18px}
+  .card__art{height:170px}
+  .card__name{font-size:25px}
+  .card__desc{font-size:14.5px}
+  .card__cta{height:48px;font-size:14px}
+  .handoff{
+    grid-template-columns:minmax(0,1fr);
+    row-gap:14px;padding:18px;width:100%;
+  }
+  .handoff__copy{flex-direction:column;align-items:flex-start;gap:10px}
+  .handoff__sub{font-size:12.5px}
+  .handoff__actions{width:100%}
+  .btn-primary{width:100%}
+  .handoff__title{font-size:18px}
+  .footer{flex-direction:column;gap:6px;text-align:center;align-items:center}
+  .footer__right{justify-content:center;flex-wrap:wrap;white-space:normal}
+  .footer__hint{white-space:normal}
+  .bg__ring{opacity:.25}
+  .toast{white-space:normal;text-align:center;line-height:1.6}
+  .modal__panel{padding:28px 24px 24px}
+  .future-steps{flex-direction:column;align-items:flex-start}
+  .future-steps em{display:none}
+}
+@media(max-width:520px){
+  .handoff__steps{row-gap:7px}
+  .card__art{height:156px}
+  .topbar{gap:12px}
+  .stage-tab{height:34px;padding:0 12px;font-size:12px}
+  .brand__name{font-size:12.5px;letter-spacing:.28em}
+  .brand__sub{font-size:10px}
+}
+@media(max-width:400px){
+  .topbar{gap:8px;height:58px}
+  .brand{gap:9px}
+  .brand__mark{width:28px;height:28px}
+  .brand__name{font-size:11px;letter-spacing:.2em}
+  .brand__sub{font-size:9.5px;letter-spacing:.14em}
+}
+@media(max-height:980px) and (min-width:961px){
+  .topbar{height:62px}
+  .hero{padding-top:2px}
+  .hero__title{font-size:clamp(32px,min(3.7vw,5.7vh),54px)}
+  .stage-tabs{margin-top:12px}
+  .cards{margin-top:20px}
+  .page{--card-w:clamp(276px,19vw,352px)}
+  .card__inner{padding:14px 18px 16px}
+  .card__head{height:23px}
+  .card__art{height:clamp(134px,21.5vh,200px);margin:2px 0 4px}
+  .card__name{font-size:clamp(22px,1.6vw,28px)}
+  .card__desc{margin-top:6px;font-size:13.5px}
+  .card__cap{padding-top:12px}
+  .card__tags li{font-size:10.5px;padding:4px 8px}
+  .card__cta{height:44px;font-size:13px;margin-top:12px}
+  .handoff{margin-top:18px;padding:12px 20px;gap:20px}
+  .handoff__title{font-size:clamp(15px,1.15vw,18px)}
+  .handoff__sub{font-size:12px}
+  .hero__sub{margin-top:8px}
+  .handoff__step{font-size:11px}
+  .btn-primary{height:42px;font-size:13px;padding:0 18px}
+  .footer{padding:10px 0 12px}
+}
+@media(max-height:800px) and (min-width:961px){
+  .topbar{height:54px}
+  .brand__mark{width:28px;height:28px}
+  .hero{padding-top:0}
+  .hero__title{font-size:clamp(28px,min(3.3vw,5.4vh),42px)}
+  .stage-tabs{margin-top:8px;padding:3px}
+  .stage-tab{height:30px;padding:0 13px;font-size:12px}
+  .cards{margin-top:12px}
+  .page{--card-w:clamp(268px,18.4vw,344px)}
+  .card__inner{padding:11px 15px 13px}
+  .card__head{height:21px}
+  .card__cat,.card__state{font-size:10.5px}
+  .card__art{height:clamp(112px,19vh,166px);margin:2px 0}
+  .card--future .card__art{height:clamp(108px,18vh,158px)}
+  .card__name{font-size:clamp(20px,1.5vw,25px)}
+  .card__desc{margin-top:5px;font-size:12.5px}
+  .card__cap{padding-top:9px}
+  .card__tags{gap:5px}
+  .card__tags li{font-size:10px;padding:3px 7px}
+  .card__cta{height:40px;font-size:12px;margin-top:9px}
+  .handoff{margin-top:12px;padding:10px 18px;gap:16px}
+  .handoff__title{font-size:14.5px}
+  .handoff__sub{font-size:11px;margin-top:2px}
+  .hero__sub{margin-top:6px;font-size:11px}
+  .handoff__step{font-size:10.5px;padding:3px 8px 3px 5px}
+  .handoff__step b{width:16px;height:16px;font-size:9.5px}
+  .btn-primary{height:38px;font-size:12px;padding:0 16px}
+  .footer{padding:8px 0 10px;font-size:10px}
+}
+/* 2K/4K 厅店大屏：整体放大，避免内容悬在上三分之一 */
+@media(min-width:2000px) and (min-height:1200px){
+  .page{max-width:2080px;padding:0 clamp(40px,3vw,64px)}
+  .topbar{height:92px}
+  .brand__mark{width:44px;height:44px}
+  .brand__name{font-size:16px}
+  .brand__sub{font-size:12.5px}
+  .status{font-size:12.5px;padding:8px 15px}
+  .hero{padding-top:22px}
+  .hero__title{font-size:84px}
+  .stage-tabs{margin-top:24px;padding:5px}
+  .stage-tab{height:46px;padding:0 22px;font-size:15.5px}
+  .cards{margin-top:42px}
+  .page{--card-w:clamp(380px,24vw,470px);--cards-gap:34px}
+  .card{border-radius:18px}
+  .card__inner{padding:22px 26px 24px;border-radius:17px}
+  .card__head{height:28px}
+  .card__cat,.card__state{font-size:13px}
+  .card__art{height:clamp(220px,22vh,310px);margin:6px 0 10px}
+  .card--future .card__art{height:clamp(210px,21vh,290px)}
+  .card__art svg.emblem{max-width:290px}
+  .card__name{font-size:36px}
+  .card__desc{margin-top:12px;font-size:17px}
+  .card__cap{padding-top:20px}
+  .card__tags{gap:8px}
+  .card__tags li{font-size:13px;padding:6px 12px}
+  .card__cta{height:58px;margin-top:18px;padding:0 20px;font-size:16.5px}
+  .card__cta svg{width:20px;height:20px}
+  .handoff{margin-top:40px;width:min(calc(var(--card-w) * 3 + var(--cards-gap) * 2 + 64px),100%);padding:22px 36px;gap:32px}
+  .ta-lockup__icon{width:54px;height:54px;border-radius:14px}
+  .ta-lockup__text b{font-size:19px}
+  .ta-lockup__text small{font-size:12px}
+  .handoff__title{font-size:23px}
+  .handoff__sub{font-size:15px;margin-top:6px}
+  .hero__sub{font-size:16px}
+  .handoff__step{font-size:13.5px;padding:6px 13px 6px 8px}
+  .handoff__step b{width:22px;height:22px;font-size:11px}
+  .btn-primary{height:54px;padding:0 26px;font-size:16px;border-radius:10px}
+  .btn-primary svg{width:19px;height:19px}
+  .footer{padding:18px 0 20px;font-size:12.5px}
+  .footer__brand{font-size:12.5px}
+  .footer__mid b{font-size:16px}
+}
+/* 横屏体验区：标题、三张场景卡和 TA 入口共用同一条对齐线。 */
+@media(min-width:1100px) and (orientation:landscape){
+  .page{max-width:2560px;padding-inline:clamp(44px,7.5vw,192px)}
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;padding-top:clamp(8px,2vh,28px)}
+  .hero__title{font-size:clamp(36px,min(3.6vw,5.9vh),78px)}
+  .stage-tabs{margin:0;flex-shrink:0}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,1.4vw,36px);margin-top:clamp(16px,2.8vh,40px)}
+  .card{width:100%;min-width:0}
+  .card__inner{padding:clamp(16px,2.2vh,32px) clamp(20px,1.8vw,44px)}
+  .card .card__art{height:clamp(130px,32vh,480px);margin:0}
+  .card__art svg.emblem{max-width:95%}
+  .card .card__name{font-size:clamp(26px,min(2.4vw,4vh),52px)}
+  .card .card__desc{font-size:clamp(15px,1.12vw,24px)}
+  .card__cap{margin-top:auto;padding-top:clamp(12px,1.8vh,28px)}
+  .card__cta{height:clamp(44px,5.3vh,70px);margin-top:0;font-size:clamp(15px,1.05vw,23px)}
+  .handoff{width:100%;margin-top:clamp(14px,2.1vh,32px);padding:clamp(13px,1.8vh,28px) clamp(20px,1.8vw,44px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  #dust{display:none}
+  .card.is-attract{--lift:0px;border-color:rgba(233,201,138,.16);box-shadow:0 30px 70px -40px #000,inset 0 1px 0 rgba(255,255,255,.06)}
+}
+</style>
+</head>
+<body>
+
+<!-- 背景层 -->
+<div class="bg" aria-hidden="true">
+  <div class="bg__halo"></div>
+  <svg class="bg__ring" id="runeRing" viewBox="0 0 1000 1000"></svg>
+  <div class="bg__beam"></div>
+  <div class="bg__horizon"></div>
+</div>
+<canvas id="dust" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="DemoEarth 首页">
+      <svg class="brand__mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="bm-g" x1="8" y1="4" x2="32" y2="36" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#F8EAC8"/><stop offset=".55" stop-color="#E9C98A"/><stop offset="1" stop-color="#A87F42"/>
+          </linearGradient>
+        </defs>
+        <path d="M20 3.5l14.2 8.2v16.6L20 36.5 5.8 28.3V11.7z" stroke="url(#bm-g)" stroke-width="1.4"/>
+        <path d="M20 8.5l10 5.8v11.4l-10 5.8-10-5.8V14.3z" stroke="rgba(233,201,138,.28)" stroke-width=".7"/>
+        <circle cx="20" cy="20" r="5.1" stroke="#6FD3BD" stroke-width="1.2" opacity=".95"/>
+        <ellipse cx="20" cy="20" rx="10.2" ry="3.9" stroke="#E9C98A" stroke-width=".9" opacity=".75" transform="rotate(-26 20 20)"/>
+        <circle cx="29.2" cy="15.4" r="1.25" fill="#F8EAC8"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">DEMOEARTH</span>
+        <span class="brand__sub">AI 场景探索馆</span>
+      </span>
+    </a>
+
+    <div class="topbar__right">
+      <span class="status" title="体验在浏览器本地运行，不上传照片与资料；在线访问仅记录匿名访问统计">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 1.8 3.2 3.6v4.1c0 3 2 5.4 4.8 6.5 2.8-1.1 4.8-3.5 4.8-6.5V3.6L8 1.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="m5.8 8 1.5 1.5 2.9-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        体验资料不上传
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 主标题 + 分组切换 -->
+    <section class="hero">
+      <h1 class="hero__title" id="sceneGroupTitle">选一个场景，<em>试试 AI</em></h1>
+      <div class="stage-tabs" role="tablist" aria-label="场景分组">
+        <button class="stage-tab is-active" type="button" role="tab" aria-selected="true" data-group="live">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.2 3.4 12.6 8l-7.4 4.6V3.4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <span>可体验场景</span>
+          <em>3</em>
+        </button>
+        <button class="stage-tab" type="button" role="tab" aria-selected="false" data-group="future">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.2"/>
+            <path d="m10.3 5.7-1.2 3.4-3.4 1.2 1.2-3.4z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+          </svg>
+          <span>更多能力</span>
+          <em>3</em>
+        </button>
+      </div>
+    </section>
+
+    <!-- 场景卡片 -->
+    <section class="cards" id="cards" aria-label="AI 场景体验"></section>
+
+    <!-- TeleAgent 承接 Dock -->
+    <section class="handoff" id="handoff" aria-label="TeleAgent 承接">
+      <div class="handoff__brand">
+        <span class="ta-lockup">
+          <span class="ta-lockup__icon">
+            <img src="assets/teleagent-mark.png" alt="" width="32" height="32" aria-hidden="true">
+          </span>
+          <span class="ta-lockup__text">
+            <b>TeleAgent</b>
+            <small>星辰超级智能体</small>
+          </span>
+        </span>
+      </div>
+
+      <div class="handoff__copy">
+        <div class="handoff__lead">
+          <h2 class="handoff__title" id="handoffTitle">想按自己的情况试一次？</h2>
+        </div>
+        <div class="handoff__steps" id="handoffSteps" aria-label="个性化流程">
+          <span class="handoff__step"><b>1</b>填写需求</span>
+          <em aria-hidden="true">›</em>
+          <span class="handoff__step"><b>2</b>复制指令</span>
+          <em aria-hidden="true">›</em>
+          <span class="handoff__step"><b>3</b>粘贴到 TA</span>
+        </div>
+      </div>
+
+      <div class="handoff__actions">
+        <button class="btn-primary" type="button" data-open-modal>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 1.6l1.5 4.1 4.1 1.5-4.1 1.5L8 12.8 6.5 8.7 2.4 7.2l4.1-1.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+            <circle cx="12.6" cy="12.4" r="1.4" stroke="currentColor" stroke-width="1.05"/>
+          </svg>
+          <span id="handoffActionLabel">填写我的需求</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <div class="footer__left">
+      <span class="footer__brand">DemoEarth</span>
+      <span class="footer__dot" aria-hidden="true"></span>
+      <span>AI 场景探索馆</span>
+    </div>
+    <div class="footer__mid">Powered by <b>TeleAgent</b></div>
+    <div class="footer__right">
+      <a class="footer__beian" href="https://beian.mps.gov.cn/#/query/webSearch?code=32011502014531" rel="noreferrer" target="_blank" title="公安机关备案信息"><img src="assets/beian-icon.png" alt="公安备案图标" width="14" height="16">苏公网安备32011502014531号</a>
+    </div>
+  </footer>
+</div>
+
+<!-- 打开的轻过场 -->
+<div class="route" id="route" aria-hidden="true">
+  <div class="route__panel" role="status" aria-live="polite">
+    <p class="route__label">正在打开</p>
+    <h2 class="route__name" id="routeName">AI 周末旅行</h2>
+    <div class="route__line"><i></i></div>
+  </div>
+</div>
+
+<!-- Skill 个性化弹层 -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+  <div class="modal__panel">
+    <button class="modal__close" type="button" id="modalClose" aria-label="关闭">
+      <svg viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+        <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <p class="modal__kicker">TeleAgent</p>
+    <h2 class="modal__title" id="modalTitle">按自己的情况试一次</h2>
+    <form class="ta-form" id="taPromptForm" autocomplete="off">
+      <label class="ta-form__field">
+        <span>选场景</span>
+        <select id="taPromptScene">
+          <option value="travel">周末旅行</option>
+          <option value="study">试卷辅导</option>
+          <option value="memory">老照片修复</option>
+        </select>
+      </label>
+      <div class="ta-form__fields" id="taPromptFields"></div>
+      <div class="ta-form__toolbar">
+        <p class="ta-form__skill" id="taPromptSkill"></p>
+        <button class="ta-form__sample" id="taPromptExample" type="button">填入示例</button>
+      </div>
+      <label class="ta-form__field">
+        <span>发给 TA 的指令</span>
+        <textarea id="promptText" rows="4" readonly placeholder="填写上面的条件后，这里会生成指令。"></textarea>
+      </label>
+      <div class="ta-form__actions">
+        <button class="btn-primary" id="copyPrompt" type="submit" disabled>复制指令</button>
+        <span class="ta-form__status" id="taPromptStatus" role="status"></span>
+      </div>
+      <p class="ta-form__guide">优先使用 TA 的智能/快速模式。</p>
+    </form>
+  </div>
+</div>
+
+<!-- 未来场景引导弹层 -->
+<div class="modal" id="futureModal" role="dialog" aria-modal="true" aria-labelledby="futureTitle" aria-hidden="true">
+  <div class="modal__panel">
+    <button class="modal__close" type="button" id="futureClose" aria-label="关闭">
+      <svg viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+        <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <p class="modal__kicker">敬请期待</p>
+    <h2 class="modal__title" id="futureTitle">在技能广场抢先探索</h2>
+
+    <div class="future-scene">
+      <span class="future-scene__name" id="futureName"></span>
+      <span class="future-scene__role" id="futureRole"></span>
+    </div>
+
+    <div class="future-block">
+      <p class="future-block__label">技能广场搜索关键词</p>
+      <div class="future-chips" id="futureChips"></div>
+    </div>
+
+    <div class="modal__prompt">
+      <div class="modal__promptLabel">
+        <span>示例需求</span>
+        <button class="modal__copy" type="button" id="copyFuture">复制</button>
+      </div>
+      <p id="futurePrompt"></p>
+    </div>
+
+    <div class="future-steps">
+      <span><b>1</b>打开 TeleAgent</span><em>›</em>
+      <span><b>2</b>进入「技能广场」</span><em>›</em>
+      <span><b>3</b>搜索关键词使用</span>
+    </div>
+
+    <p class="future-note" id="futureNote"></p>
+  </div>
+</div>
+
+<!-- 轻提示 -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==========================================================================
+   1. 场景配置
+   --------------------------------------------------------------------------
+   真实场景放入 live 组，未来场景放入 future 组。
+   新增真实 Demo 时：补全 href，并把场景加入 live 组即可。
+   每组默认展示前 3 个场景。
+   ========================================================================== */
+const SCENES = [
+  {
+    id:'travel',
+    group:'live',
+    name:'AI 周末旅行',
+    desc:'1 分钟规划周末路线',
+    tags:['路线规划','在地灵感','预算平衡'],
+    category:'旅行 · 生活',
+    href:'AI短途旅行.html',
+    accent:'#8FB79A',
+    rgb:'143,183,154'
+  },
+  {
+    id:'study',
+    group:'live',
+    name:'AI 试卷体检',
+    desc:'定位试卷薄弱点与错因',
+    tags:['学情诊断','错因追踪','提分路径'],
+    category:'学习 · 成长',
+    href:'AI试卷体检.html',
+    accent:'#8FE0D0',
+    rgb:'143,224,208'
+  },
+  {
+    id:'memory',
+    group:'live',
+    name:'AI 老照片修复',
+    desc:'一键对比老照片焕新',
+    tags:['画质修复','色彩还原','家庭故事'],
+    category:'家庭 · 记忆',
+    href:'AI照片修复.html',
+    accent:'#FFC46B',
+    rgb:'255,196,107'
+  },
+  {
+    id:'health',
+    group:'future',
+    name:'健康守护',
+    role:'AI 健康管理',
+    desc:'解读体检指标、整理家庭健康档案',
+    tags:['报告解读','健康档案','日常科普'],
+    category:'健康 · 守护',
+    accent:'#4FD8C0',
+    rgb:'79,216,192',
+    comingSoon:true,
+    keywords:['健康报告解读','体检指标怎么看','家庭健康管理'],
+    prompt:'帮我用通俗的语言解读这份健康报告里的关键指标，整理需要关注的项目和日常健康建议。请说明这些内容不能替代医生诊断。'
+  },
+  {
+    id:'career',
+    group:'future',
+    name:'职场启航',
+    role:'AI 求职就业',
+    desc:'优化简历、匹配岗位与面试备考',
+    tags:['简历优化','岗位匹配','面试准备'],
+    category:'职场 · 成长',
+    accent:'#8FA8FF',
+    rgb:'143,168,255',
+    comingSoon:true,
+    keywords:['简历优化','岗位匹配','面试准备'],
+    prompt:'帮我优化简历，匹配目标岗位，并列出面试准备清单和常见问题的回答思路。'
+  },
+  {
+    id:'wealth',
+    group:'future',
+    name:'财富探索',
+    role:'AI 投资知识',
+    desc:'理清投资基础概念与市场风险',
+    tags:['投资基础','市场认知','风险意识'],
+    category:'财富 · 认知',
+    accent:'#E8C98A',
+    rgb:'232,201,138',
+    comingSoon:true,
+    keywords:['投资基础','风险认知','市场信息解读'],
+    prompt:'用通俗语言帮我理解这些投资概念和市场信息，说明可能的风险，不推荐具体产品，也不承诺收益。'
+  }
+];
+
+const GROUPS = {
+  live: SCENES.filter(s => s.group === 'live').slice(0, 3),
+  future: SCENES.filter(s => s.group === 'future').slice(0, 3)
+};
+
+const cardsEl        = document.getElementById('cards');
+const tabBtns        = [...document.querySelectorAll('.stage-tab')];
+const handoffTitle   = document.getElementById('handoffTitle');
+const handoffSteps   = document.getElementById('handoffSteps');
+const routeEl        = document.getElementById('route');
+const routeName      = document.getElementById('routeName');
+const toastEl        = document.getElementById('toast');
+
+const state = {
+  group:'live', busy:false, switching:false, toastTimer:0,
+  scene:'travel', futureScene:'health'
+};
+const prefetched = new Set();
+
+/* ==========================================================================
+   2. 卡面插画（全部为原创 SVG，无外部素材）
+   ========================================================================== */
+const ART = {
+  travel: `
+  <svg class="emblem" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="tr-mtn" x1="62" y1="96" x2="178" y2="158" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#DDEBD5"/><stop offset=".42" stop-color="#8FB79A"/><stop offset="1" stop-color="#2C4237"/>
+      </linearGradient>
+      <linearGradient id="tr-sea" x1="56" y1="156" x2="184" y2="176" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#C3D9B9"/><stop offset="1" stop-color="#5E7E66" stop-opacity=".2"/>
+      </linearGradient>
+      <radialGradient id="tr-glow" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#8FB79A" stop-opacity=".42"/><stop offset="1" stop-color="#8FB79A" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="tr-blur" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="3.2"/>
+      </filter>
+    </defs>
+
+    <circle cx="120" cy="103" r="94" fill="url(#tr-glow)" opacity=".72"/>
+    <circle cx="120" cy="103" r="66" fill="#8FB79A" opacity=".06" filter="url(#tr-blur)"/>
+
+    <g stroke="#DDEBD5" opacity=".5">
+      <circle cx="120" cy="103" r="84" stroke-width=".8" stroke-dasharray="1.5 8" opacity=".55"/>
+      <circle cx="120" cy="103" r="72" stroke-width=".6" opacity=".14"/>
+      <path d="M120 19 L204 103 L120 187 L36 103 Z" stroke-width=".6" opacity=".16"/>
+      <path d="M120 33 L190 103 L120 173 L50 103 Z" stroke-width=".5" opacity=".09"/>
+    </g>
+    <g stroke="#EFF7E8" stroke-width="1" opacity=".55">
+      <path d="M120 9v10M120 177v10M26 103h10M204 103h10"/>
+    </g>
+
+    <g transform="translate(174 61)">
+      <path d="M0 -13 L3.2 -3.2 L13 0 L3.2 3.2 L0 13 L-3.2 3.2 L-13 0 L-3.2 -3.2 Z" fill="#F6FBF1" opacity=".9"/>
+      <circle r="15" stroke="#B7D3B0" stroke-width=".7" opacity=".3"/>
+      <circle r="20" stroke="#B7D3B0" stroke-width=".5" opacity=".14" stroke-dasharray="1 5"/>
+    </g>
+
+    <!-- 六边能量框 -->
+    <path d="M120 34 L184 71 V145 L120 182 L56 145 V71 Z" stroke="#8FB79A" stroke-width=".7" opacity=".22"/>
+    <path d="M120 46 L174 77 V139 L120 170 L66 139 V77 Z" stroke="#C3D9B9" stroke-width=".5" opacity=".12"/>
+
+    <!-- 远山 -->
+    <path d="M42 152 L76 114 L94 132 L118 98 L142 140 L164 118 L200 152 Z" fill="url(#tr-mtn)" opacity=".17"/>
+    <!-- 近山脊线 -->
+    <path d="M42 152 L76 114 L94 132 L118 98 L142 140 L164 118 L200 152" stroke="url(#tr-mtn)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M118 98 L125 110 L119 108 L114 114 Z" fill="#F4FAEE" opacity=".85"/>
+    <path d="M76 114 L82 122 L77 121 L73 125 Z" fill="#F4FAEE" opacity=".45"/>
+
+    <!-- 海面 -->
+    <g stroke="url(#tr-sea)" stroke-width=".9" stroke-linecap="round" opacity=".7">
+      <path d="M48 159c13-4 26-4 39 0s26 4 39 0 26-4 39 0 26 4 39 0"/>
+      <path d="M55 167c11-3 22-3 33 0s22 3 33 0 22-3 33 0 22 3 33 0" opacity=".55"/>
+      <path d="M64 175c9-2 18-2 27 0s18 2 27 0 18-2 27 0 18 2 27 0" opacity=".3"/>
+    </g>
+
+    <!-- 航线 -->
+    <path d="M63 142 C88 120, 104 154, 126 134 S166 112, 181 124" stroke="#F3D9A2" stroke-width="1.1" stroke-dasharray="2 5.5" stroke-linecap="round" opacity=".85"/>
+    <circle cx="63" cy="142" r="2.8" fill="#F8EAC8"/>
+    <circle cx="181" cy="124" r="2.8" fill="#F8EAC8"/>
+    <circle cx="181" cy="124" r="7.5" stroke="#F8EAC8" stroke-width=".7" opacity=".35"/>
+    <circle cx="63" cy="142" r="6" stroke="#F8EAC8" stroke-width=".6" opacity=".22"/>
+
+    <!-- 浮空六边形 -->
+    <g opacity=".5" stroke="#B7D3B0" stroke-width=".7">
+      <path d="M52 74l5.5 3.2v6.4L52 86.8 46.5 83.6v-6.4z" opacity=".45"/>
+      <path d="M190 92l3.6 2.1v4.2L190 100.4l-3.6-2.1v-4.2z" opacity=".3"/>
+    </g>
+  </svg>`,
+
+  study: `
+  <svg class="emblem" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="st-page" x1="58" y1="78" x2="182" y2="152" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#EFFBF7"/><stop offset=".38" stop-color="#A7E8D8"/><stop offset="1" stop-color="#1C7A6E"/>
+      </linearGradient>
+      <linearGradient id="st-spine" x1="120" y1="90" x2="120" y2="152" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#E8FBF5"/><stop offset="1" stop-color="#2E9C8C" stop-opacity=".2"/>
+      </linearGradient>
+      <radialGradient id="st-glow" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#5FD3BE" stop-opacity=".45"/><stop offset="1" stop-color="#5FD3BE" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="st-blur" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="5"/>
+      </filter>
+    </defs>
+
+    <circle cx="120" cy="100" r="94" fill="url(#st-glow)" opacity=".7"/>
+    <ellipse cx="120" cy="88" rx="42" ry="34" fill="#A7E8D8" opacity=".18" filter="url(#st-blur)"/>
+
+    <g stroke="#BFEFE4" opacity=".5">
+      <circle cx="120" cy="102" r="84" stroke-width=".8" stroke-dasharray="1.5 8" opacity=".6"/>
+      <circle cx="120" cy="102" r="70" stroke-width=".6" opacity=".13"/>
+      <path d="M120 32 L180 137 L60 137 Z" stroke-width=".6" opacity=".18"/>
+      <path d="M120 172 L60 67 L180 67 Z" stroke-width=".6" opacity=".14"/>
+      <path d="M120 30v9M120 165v9M32 102h9M199 102h9"/>
+    </g>
+
+    <!-- 环绕符文 -->
+    <g fill="#BFEFE4" opacity=".75">
+      <path d="M86 56l3 5.2-3 5.2-3-5.2z" opacity=".8"/>
+      <path d="M120 38l3.6 6.2-3.6 6.2-3.6-6.2z" opacity=".55"/>
+      <path d="M155 58l2.6 4.5-2.6 4.5-2.6-4.5z" opacity=".7"/>
+      <path d="M66 88l2.2 3.8-2.2 3.8-2.2-3.8z" opacity=".45"/>
+      <path d="M174 88l2.2 3.8-2.2 3.8-2.2-3.8z" opacity=".5"/>
+    </g>
+    <g stroke="#BFEFE4" stroke-width=".8" opacity=".45" stroke-linecap="round">
+      <path d="M78 47l6 6M78 53l6-6" opacity=".5"/>
+      <path d="M159 43v9M154.5 47.5h9" opacity=".45"/>
+      <path d="M105 30h8M109 26v8" opacity=".4"/>
+    </g>
+
+    <!-- 书 -->
+    <g filter="url(#st-blur)" opacity=".55">
+      <path d="M120 96 C102 84 80 82 60 88 L60 142 C80 136 102 138 120 150 C138 138 160 136 180 142 L180 88 C160 82 138 84 120 96 Z" fill="#38A897"/>
+    </g>
+    <path d="M120 93 C103 81 80 79 58 85 L58 141 C80 135 103 137 120 149 C137 137 160 135 182 141 L182 85 C160 79 137 81 120 93 Z"
+          fill="url(#st-page)" fill-opacity=".14" stroke="url(#st-page)" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M120 93v56" stroke="url(#st-spine)" stroke-width="1.1"/>
+    <path d="M120 93 C114 87 107 84 98 82" stroke="#F0FBF8" stroke-width=".8" opacity=".5"/>
+
+    <!-- 书页线 -->
+    <g stroke="#C8F2E8" stroke-width=".9" stroke-linecap="round" opacity=".5">
+      <path d="M70 99c11-1.5 22 0 32 5"/>
+      <path d="M70 108c11-1.5 22 0 32 5"/>
+      <path d="M70 117c11-1.5 22 0 32 5"/>
+      <path d="M138 104c10-5 21-6.5 32-5"/>
+      <path d="M138 113c10-5 21-6.5 32-5"/>
+      <path d="M138 122c10-5 21-6.5 32-5"/>
+    </g>
+
+    <!-- 书页高光 -->
+    <path d="M66 89c16-3 34-1 50 8" stroke="#FFFFFF" stroke-width=".8" opacity=".35"/>
+    <path d="M174 89c-16-3-34-1-50 8" stroke="#FFFFFF" stroke-width=".6" opacity=".22"/>
+
+    <!-- 上升的字符光点 -->
+    <g fill="#D8F7EF">
+      <circle cx="92" cy="66" r="1.4" opacity=".7"/>
+      <circle cx="132" cy="58" r="1.1" opacity=".55"/>
+      <circle cx="150" cy="76" r="1.2" opacity=".45"/>
+      <circle cx="70" cy="56" r="1" opacity=".4"/>
+    </g>
+
+    <!-- 环绕轨道点 -->
+    <circle cx="199" cy="102" r="2.4" fill="#D8F7EF" opacity=".85"/>
+    <circle cx="199" cy="102" r="6.5" stroke="#A7E8D8" stroke-width=".6" opacity=".4"/>
+    <circle cx="41" cy="122" r="1.8" fill="#A7E8D8" opacity=".6"/>
+  </svg>`,
+
+  memory: `
+  <svg class="emblem" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="ph-photo" x1="72" y1="76" x2="170" y2="164" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#FFE9C4"/><stop offset=".42" stop-color="#E0A45F"/><stop offset="1" stop-color="#7A441C"/>
+      </linearGradient>
+      <linearGradient id="ph-land" x1="80" y1="140" x2="170" y2="150" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#8B5327"/><stop offset="1" stop-color="#3A1F0C"/>
+      </linearGradient>
+      <radialGradient id="ph-glow" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#FFC46B" stop-opacity=".42"/><stop offset="1" stop-color="#FFC46B" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="ph-sun" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#FFF6DE" stop-opacity=".95"/><stop offset="1" stop-color="#FFD79A" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="ph-blur" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6"/>
+      </filter>
+    </defs>
+
+    <circle cx="120" cy="104" r="94" fill="url(#ph-glow)" opacity=".75"/>
+    <ellipse cx="120" cy="108" rx="58" ry="52" fill="#FFC46B" opacity=".12" filter="url(#ph-blur)"/>
+
+    <!-- 时钟光环 -->
+    <g stroke="#FFD79A" opacity=".55">
+      <circle cx="120" cy="104" r="84" stroke-width=".7" stroke-dasharray="1.5 8" opacity=".55"/>
+      <circle cx="120" cy="104" r="70" stroke-width=".6" opacity=".14"/>
+      <circle cx="120" cy="104" r="72" stroke-width="5" stroke-dasharray="1.2 17.2" opacity=".45"/>
+      <path d="M120 20v9M120 179v9M36 104h9M195 104h9"/>
+    </g>
+    <g stroke="#FFD79A" stroke-width="1" opacity=".7" stroke-linecap="round">
+      <path d="M120 27v6M120 175v6M43 104h6M191 104h6"/>
+    </g>
+
+    <!-- 光芒 -->
+    <g stroke="#FFD79A" opacity=".22" stroke-width=".8">
+      <path d="M40 52l38 22M30 76l34 10M58 36l24 30"/>
+    </g>
+
+    <!-- 相片 -->
+    <g transform="rotate(-7 120 112)">
+      <rect x="58" y="80" width="124" height="94" rx="2.5" fill="#2A1809" stroke="#F3D39B" stroke-width="1"/>
+      <rect x="64" y="86" width="112" height="82" fill="url(#ph-photo)"/>
+      <!-- 相纸内画面 -->
+      <g opacity=".85">
+        <circle cx="142" cy="108" r="14" fill="url(#ph-sun)"/>
+        <circle cx="142" cy="108" r="6" fill="#FFF3D6" opacity=".8"/>
+        <path d="M64 150 L84 126 L98 140 L114 118 L136 148 L150 134 L176 152 L176 168 L64 168 Z" fill="url(#ph-land)" opacity=".9"/>
+        <path d="M64 158c18-5 34-5 52 0s34 5 60 0v10H64z" fill="#3A1F0C" opacity=".55"/>
+      </g>
+      <rect x="64" y="86" width="112" height="82" stroke="#FFE6BC" stroke-width=".6" opacity=".35"/>
+      <rect x="58" y="80" width="124" height="94" rx="2.5" stroke="#FFE6BC" stroke-width=".5" opacity=".18"/>
+      <!-- 相角 -->
+      <path d="M58 80h14L58 94z" fill="#F3D39B" opacity=".65"/>
+      <path d="M182 80h-14l14 14z" fill="#F3D39B" opacity=".4"/>
+      <path d="M58 174h14l-14-14z" fill="#F3D39B" opacity=".4"/>
+      <path d="M182 174h-14l14-14z" fill="#F3D39B" opacity=".55"/>
+      <!-- 高光 -->
+      <path d="M64 88h34L64 122z" fill="#FFF6E2" opacity=".14"/>
+    </g>
+
+    <!-- 怀表 -->
+    <g transform="translate(176 68)">
+      <circle r="21" fill="#0C1320" stroke="#F3D39B" stroke-width="1" opacity=".98"/>
+      <circle r="17" stroke="#FFD79A" stroke-width=".5" opacity=".45"/>
+      <circle r="21.5" stroke="#FFD79A" stroke-width="4" stroke-dasharray=".8 5" opacity=".55"/>
+      <path d="M0 -9V0l6 5" stroke="#FFE6BC" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle r="1.6" fill="#FFE6BC"/>
+      <path d="M0 -25v-4" stroke="#F3D39B" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cy="-30" r="2" fill="none" stroke="#F3D39B" stroke-width=".9"/>
+    </g>
+
+    <!-- 金色尘光 -->
+    <g fill="#FFE6BC">
+      <circle cx="62" cy="72" r="1.5" opacity=".75"/>
+      <circle cx="92" cy="58" r="1" opacity=".5"/>
+      <circle cx="152" cy="48" r="1.6" opacity=".65"/>
+      <circle cx="196" cy="118" r="1.1" opacity=".55"/>
+      <circle cx="44" cy="116" r="1.2" opacity=".45"/>
+      <circle cx="78" cy="168" r="1" opacity=".4"/>
+    </g>
+    <g stroke="#FFD79A" stroke-width=".7" opacity=".3">
+      <path d="M108 52l2.4 4.1-2.4 4.1-2.4-4.1z"/>
+      <path d="M198 88l2 3.4-2 3.4-2-3.4z" opacity=".7"/>
+    </g>
+  </svg>`,
+
+  health: `
+  <svg class="emblem" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="he-line" x1="60" y1="80" x2="180" y2="150" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#C9FFF6"/><stop offset=".45" stop-color="#4FD8C0"/><stop offset="1" stop-color="#127C78"/>
+      </linearGradient>
+      <radialGradient id="he-glow" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#4FD8C0" stop-opacity=".4"/><stop offset="1" stop-color="#4FD8C0" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="he-blur" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="4.5"/>
+      </filter>
+    </defs>
+
+    <circle cx="120" cy="103" r="94" fill="url(#he-glow)" opacity=".72"/>
+    <circle cx="120" cy="104" r="58" fill="#4FD8C0" opacity=".07" filter="url(#he-blur)"/>
+
+    <g stroke="#BFFBF0" opacity=".45">
+      <circle cx="120" cy="103" r="84" stroke-width=".8" stroke-dasharray="1.5 8" opacity=".5"/>
+      <circle cx="120" cy="103" r="70" stroke-width=".6" opacity=".12"/>
+      <path d="M120 19 L204 103 L120 187 L36 103 Z" stroke-width=".6" opacity=".13"/>
+      <path d="M120 31v9M120 178v9M27 103h9M204 103h9"/>
+    </g>
+
+    <!-- 心形 -->
+    <path d="M120 151 C95 131 76 112 76 93 C76 78 88 68 102 72 C110 74 116 81 120 88 C124 81 130 74 138 72 C152 68 164 78 164 93 C164 112 145 131 120 151 Z"
+          fill="url(#he-line)" fill-opacity=".09" stroke="url(#he-line)" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M120 151 C108 141 98 131 91 121" stroke="#DFFFF9" stroke-width=".8" opacity=".25"/>
+
+    <!-- 心电图 -->
+    <path d="M58 112 H86 L96 91 L108 134 L120 100 L129 112 H182"
+          stroke="#BFFBF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+          opacity=".28" filter="url(#he-blur)"/>
+    <path d="M58 112 H86 L96 91 L108 134 L120 100 L129 112 H182"
+          stroke="url(#he-line)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="182" cy="112" r="2.5" fill="#DFFFF9"/>
+    <circle cx="182" cy="112" r="7" stroke="#BFFBF0" stroke-width=".6" opacity=".3"/>
+
+    <!-- 生命符号 -->
+    <g fill="#DFFFF9" opacity=".6">
+      <path d="M61 61v10M56 66h10" stroke="#DFFFF9" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M178 76v7M174.5 79.5h7" stroke="#DFFFF9" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>
+    </g>
+    <g stroke="#BFFBF0" stroke-width=".7" opacity=".3" fill="none">
+      <circle cx="188" cy="140" r="6" stroke-dasharray="1 3"/>
+      <circle cx="51" cy="137" r="3"/>
+    </g>
+    <g fill="#DFFFF9">
+      <circle cx="68" cy="76" r="1.3" opacity=".55"/>
+      <circle cx="157" cy="52" r="1.1" opacity=".4"/>
+      <circle cx="196" cy="104" r="1.4" opacity=".45"/>
+    </g>
+  </svg>`,
+
+  career: `
+  <svg class="emblem" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="ca-line" x1="54" y1="60" x2="188" y2="165" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#E4E0FF"/><stop offset=".45" stop-color="#8FA8FF"/><stop offset="1" stop-color="#4B57B8"/>
+      </linearGradient>
+      <radialGradient id="ca-glow" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#8FA8FF" stop-opacity=".42"/><stop offset="1" stop-color="#8FA8FF" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="ca-blur" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="4"/>
+      </filter>
+    </defs>
+
+    <circle cx="120" cy="100" r="94" fill="url(#ca-glow)" opacity=".75"/>
+    <circle cx="120" cy="100" r="54" fill="#8FA8FF" opacity=".07" filter="url(#ca-blur)"/>
+
+    <g stroke="#CFD8FF" opacity=".45">
+      <circle cx="120" cy="100" r="82" stroke-width=".8" stroke-dasharray="1.5 8" opacity=".55"/>
+      <circle cx="120" cy="100" r="69" stroke-width=".6" opacity=".13"/>
+      <circle cx="120" cy="100" r="66" stroke-width="4.5" stroke-dasharray="1.2 16.6" opacity=".4"/>
+      <path d="M120 18v9M120 173v9M38 100h9M193 100h9"/>
+    </g>
+
+    <!-- 指南针 -->
+    <circle cx="120" cy="96" r="34" stroke="url(#ca-line)" stroke-width="1.1" opacity=".55"/>
+    <circle cx="120" cy="96" r="27" stroke="#CFD8FF" stroke-width=".6" opacity=".2"/>
+    <path d="M120 58 L129 96 L120 106 L111 96 Z" fill="url(#ca-line)" opacity=".85"/>
+    <path d="M120 134 L111 96 L120 86 L129 96 Z" fill="#CFD8FF" opacity=".18"/>
+    <circle cx="120" cy="96" r="4" fill="#0A101E" stroke="#E4E0FF" stroke-width="1"/>
+    <circle cx="120" cy="96" r="1.4" fill="#E4E0FF"/>
+    <path d="M160 60 L164 66 L160 72 L156 66 Z" fill="#CFD8FF" opacity=".55"/>
+
+    <!-- 职业阶梯 -->
+    <g stroke="url(#ca-line)" stroke-width="1.4" stroke-linejoin="round" opacity=".85">
+      <path d="M58 160 H86 V144 H114 V128 H142 V112 H170"/>
+    </g>
+    <g fill="#8FA8FF" opacity=".1">
+      <path d="M58 160 H86 V144 H114 V128 H142 V112 H170 V162 H58 Z"/>
+    </g>
+    <g fill="#CFD8FF">
+      <circle cx="86" cy="144" r="2" opacity=".55"/>
+      <circle cx="114" cy="128" r="2" opacity=".65"/>
+      <circle cx="142" cy="112" r="2" opacity=".75"/>
+    </g>
+    <!-- 顶端星光 -->
+    <g transform="translate(176 96)">
+      <path d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="#E4E0FF" opacity=".85"/>
+      <circle r="11" stroke="#CFD8FF" stroke-width=".6" opacity=".25"/>
+    </g>
+
+    <g fill="#CFD8FF">
+      <circle cx="61" cy="72" r="1.3" opacity=".5"/>
+      <circle cx="190" cy="126" r="1.2" opacity=".45"/>
+      <circle cx="100" cy="49" r="1" opacity=".4"/>
+    </g>
+  </svg>`,
+
+  wealth: `
+  <svg class="emblem" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="we-line" x1="54" y1="70" x2="186" y2="156" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#FFF3D8"/><stop offset=".45" stop-color="#E8C98A"/><stop offset="1" stop-color="#B8883F"/>
+      </linearGradient>
+      <radialGradient id="we-glow" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#E8C98A" stop-opacity=".38"/><stop offset="1" stop-color="#E8C98A" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="we-fill" x1="120" y1="92" x2="120" y2="160" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#E8C98A" stop-opacity=".2"/><stop offset="1" stop-color="#E8C98A" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="we-blur" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="4"/>
+      </filter>
+    </defs>
+
+    <circle cx="120" cy="102" r="94" fill="url(#we-glow)" opacity=".72"/>
+    <circle cx="120" cy="104" r="56" fill="#E8C98A" opacity=".06" filter="url(#we-blur)"/>
+
+    <g stroke="#FFE6BC" opacity=".4">
+      <circle cx="120" cy="103" r="84" stroke-width=".8" stroke-dasharray="1.5 8" opacity=".5"/>
+      <circle cx="120" cy="103" r="70" stroke-width=".6" opacity=".1"/>
+      <path d="M120 20v8M120 178v8M37 103h8M195 103h8"/>
+    </g>
+
+    <!-- 图表网格 -->
+    <g stroke="#FFE6BC" stroke-width=".5" opacity=".12">
+      <path d="M48 100 H192 M48 122 H192 M48 144 H192"/>
+      <path d="M72 82 V158 M120 82 V158 M168 82 V158"/>
+    </g>
+
+    <!-- 波动趋势：只表现起伏，不使用收益承诺式箭头 -->
+    <path d="M48 134 L72 110 L96 138 L120 102 L144 126 L168 94 L192 116 L192 158 H48 Z" fill="url(#we-fill)"/>
+    <path d="M48 134 L72 110 L96 138 L120 102 L144 126 L168 94 L192 116"
+          stroke="#FFF3D8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+          opacity=".22" filter="url(#we-blur)"/>
+    <path d="M48 134 L72 110 L96 138 L120 102 L144 126 L168 94 L192 116"
+          stroke="url(#we-line)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#FFF3D8">
+      <circle cx="72" cy="110" r="2.4"/><circle cx="96" cy="138" r="2.4"/>
+      <circle cx="120" cy="102" r="2.4"/><circle cx="144" cy="126" r="2.4"/>
+      <circle cx="168" cy="94" r="2.4"/><circle cx="192" cy="116" r="2.4"/>
+    </g>
+    <g stroke="#E8C98A" stroke-width=".6" opacity=".3">
+      <circle cx="168" cy="94" r="6"/><circle cx="120" cy="102" r="5"/>
+    </g>
+
+    <!-- 铜钱 -->
+    <g transform="translate(178 60)">
+      <circle r="19" stroke="url(#we-line)" stroke-width="1.4" fill="#0C1018"/>
+      <circle r="13" stroke="#FFE6BC" stroke-width=".6" opacity=".4"/>
+      <rect x="-5" y="-5" width="10" height="10" rx="1" stroke="#FFE6BC" stroke-width="1" opacity=".8"/>
+      <circle r="22" stroke="#E8C98A" stroke-width="3.5" stroke-dasharray=".7 5" opacity=".35"/>
+    </g>
+
+    <g stroke="#FFE6BC" stroke-width=".7" opacity=".28" fill="none">
+      <path d="M64 76l2 3.4-2 3.4-2-3.4z"/>
+      <path d="M192 150l2 3.4-2 3.4-2-3.4z" opacity=".6"/>
+    </g>
+    <g fill="#FFF3D8">
+      <circle cx="62" cy="58" r="1.2" opacity=".45"/>
+      <circle cx="106" cy="48" r="1.4" opacity=".5"/>
+      <circle cx="204" cy="94" r="1.1" opacity=".4"/>
+    </g>
+  </svg>`,
+
+  /* 通用占位卡面：新增场景未配插画时使用 */
+  fallback: `
+  <svg class="emblem" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="fb-line" x1="60" y1="60" x2="180" y2="160" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#F8EAC8"/><stop offset=".5" stop-color="#8FE9DE"/><stop offset="1" stop-color="#4A8FA8"/>
+      </linearGradient>
+      <radialGradient id="fb-glow" cx=".5" cy=".5" r=".5">
+        <stop stop-color="#8FE9DE" stop-opacity=".4"/><stop offset="1" stop-color="#8FE9DE" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="120" cy="103" r="94" fill="url(#fb-glow)" opacity=".7"/>
+    <path d="M120 26 L190 67 V141 L120 182 L50 141 V67 Z" stroke="url(#fb-line)" stroke-width="1" opacity=".55"/>
+    <path d="M120 40 L177 73 V135 L120 168 L63 135 V73 Z" stroke="#8FE9DE" stroke-width=".6" opacity=".2"/>
+    <circle cx="120" cy="103" r="58" stroke="#F8EAC8" stroke-width=".7" stroke-dasharray="1.5 8" opacity=".45"/>
+    <path d="M120 55 L129 94 L168 103 L129 112 L120 151 L111 112 L72 103 L111 94 Z" fill="url(#fb-line)" opacity=".8"/>
+    <circle cx="120" cy="103" r="9" fill="#061018" stroke="#F8EAC8" stroke-width="1"/>
+    <circle cx="120" cy="103" r="2.6" fill="#F8EAC8"/>
+    <g stroke="#8FE9DE" stroke-width="1" opacity=".5" stroke-linecap="round">
+      <path d="M92 158l28-14 28 14"/>
+      <path d="M100 168l20-10 20 10" opacity=".6"/>
+    </g>
+    <g fill="#F8EAC8">
+      <circle cx="58" cy="62" r="1.4" opacity=".7"/>
+      <circle cx="186" cy="76" r="1.1" opacity=".5"/>
+      <circle cx="176" cy="148" r="1.3" opacity=".55"/>
+    </g>
+  </svg>`
+};
+
+/* ==========================================================================
+   3. 渲染卡片
+   ========================================================================== */
+const CTA_ARROW = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+  <path d="M3 10h13M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+function cardHTML(scene, i){
+  const future = !!scene.comingSoon;
+  const ctaLabel = future ? '查看能力' : '立即体验';
+
+  return `
+  <article class="card ${future ? 'card--future' : ''}" role="button" tabindex="0" data-id="${scene.id}"
+           style="--accent:${scene.accent};--accent-rgb:${scene.rgb};--i:${i}"
+           aria-label="${future ? '敬请期待，查看能力' : '立即体验'}：${scene.name}">
+    <div class="card__inner">
+      <span class="card__glow" aria-hidden="true"></span>
+      <span class="card__spot" aria-hidden="true"></span>
+      <span class="card__sweep" aria-hidden="true"></span>
+      <span class="card__hline" aria-hidden="true"></span>
+
+      <header class="card__head">
+        <span class="card__cat">${scene.category}</span>
+        <span class="card__state"><i></i>${future ? '敬请期待' : '示例体验'}</span>
+      </header>
+
+      <div class="card__art">
+        <div class="card__motes" aria-hidden="true"></div>
+        ${ART[scene.id] || ART.fallback}
+      </div>
+
+      <div class="card__body">
+        <h3 class="card__name">${scene.name}</h3>
+        <p class="card__desc">${scene.desc}</p>
+        <div class="card__cap">
+          <span class="card__cta">${ctaLabel}${CTA_ARROW}</span>
+        </div>
+      </div>
+    </div>
+
+    <span class="corner tl" aria-hidden="true"></span>
+    <span class="corner tr" aria-hidden="true"></span>
+    <span class="corner br" aria-hidden="true"></span>
+    <span class="corner bl" aria-hidden="true"></span>
+  </article>`;
+}
+
+function mount(scenes, animate = true){
+  cardsEl.innerHTML = scenes.map(cardHTML).join('');
+  cardsEl.classList.toggle('no-anim', !animate);
+  cardsEl.classList.remove('is-switching', 'is-entering', 'is-entered');
+  document.querySelectorAll('.card').forEach(bindCard);
+}
+
+/* ==========================================================================
+   4. 卡片交互
+   ========================================================================== */
+function rememberScene(scene){
+  if(scene.comingSoon){
+    state.futureScene = scene.id;
+  }else{
+    state.scene = scene.id;
+    prefetchScene(scene);
+  }
+}
+
+function bindCard(card){
+  const id = card.dataset.id;
+  const scene = SCENES.find(s => s.id === id);
+
+  /* 少量漂浮光点，保持画面呼吸感 */
+  const motes = card.querySelector('.card__motes');
+  for(let i = 0; i < 5; i++){
+    const dot = document.createElement('span');
+    dot.style.left = (10 + Math.random() * 80).toFixed(1) + '%';
+    dot.style.top  = (20 + Math.random() * 66).toFixed(1) + '%';
+    dot.style.setProperty('--s', (Math.random() * 1.4 + 1).toFixed(1) + 'px');
+    dot.style.setProperty('--d', (7 + Math.random() * 5).toFixed(1) + 's');
+    dot.style.setProperty('--delay', (-Math.random() * 10).toFixed(1) + 's');
+    motes.appendChild(dot);
+  }
+
+  /* 轻微倾斜 + 聚光跟随 */
+  card.addEventListener('mousemove', e => {
+    if(state.busy || state.switching) return;
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    card.style.setProperty('--rx', ((.5 - py) * 3.2).toFixed(2) + 'deg');
+    card.style.setProperty('--ry', ((px - .5) * 3.8).toFixed(2) + 'deg');
+    card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+    card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.setProperty('--rx', '0deg');
+    card.style.setProperty('--ry', '0deg');
+  });
+
+  card.addEventListener('pointerenter', () => rememberScene(scene), {passive:true});
+  card.addEventListener('focus', () => rememberScene(scene));
+  card.addEventListener('click', () => activateCard(scene, card));
+  card.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      activateCard(scene, card);
+    }
+  });
+}
+
+function activateCard(scene, card){
+  if(state.busy || state.switching) return;
+  rememberScene(scene);
+  if(scene.comingSoon){
+    openFutureModal(scene, card);
+    return;
+  }
+  openDemo(scene, card);
+}
+
+/* ==========================================================================
+   5. 打开真实 Demo：轻量过场，约 0.5 秒；空闲时预取页面
+   ========================================================================== */
+function prefetchScene(scene){
+  if(!scene || scene.comingSoon || !scene.href || prefetched.has(scene.href)) return;
+  const connection = navigator.connection;
+  if(connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ''))) return;
+  const link = document.createElement('link');
+  link.rel = 'prefetch';
+  link.href = scene.href;
+  link.as = 'document';
+  link.dataset.demoPrefetch = scene.id;
+  document.head.appendChild(link);
+  prefetched.add(scene.href);
+}
+
+function openDemo(scene, card){
+  state.busy = true;
+  prefetchScene(scene);
+  card.classList.add('is-pressed');
+
+  routeEl.style.setProperty('--accent', scene.accent);
+  routeName.textContent = scene.name;
+  document.body.style.overflow = 'hidden';
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const showRoute = () => {
+    routeEl.classList.add('is-on');
+    routeEl.setAttribute('aria-hidden', 'false');
+  };
+
+  if(reduce){
+    showRoute();
+  }else{
+    setTimeout(showRoute, 80);
+  }
+
+  setTimeout(() => {
+    window.location.href = encodeURI(scene.href);
+  }, reduce ? 200 : 540);
+}
+
+/* ==========================================================================
+   6. 两组场景切换（约 0.5 秒）
+   ========================================================================== */
+function updateSwitchUI(){
+  const isFuture = state.group === 'future';
+  tabBtns.forEach(btn => {
+    const active = btn.dataset.group === state.group;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  cardsEl.setAttribute('aria-label', isFuture ? '更多 AI 能力，敬请期待' : '可体验 AI 场景');
+  document.getElementById('sceneGroupTitle').innerHTML = isFuture
+    ? '更多能力，<em>敬请期待</em>'
+    : '选一个场景，<em>试试 AI</em>';
+
+  handoffTitle.textContent = isFuture ? '专属 Demo 未开放，先在客户端搜索' : '想按自己的情况试一次？';
+  handoffSteps.innerHTML = isFuture
+    ? '<span class="handoff__step"><b>1</b>打开 TA</span><em aria-hidden="true">›</em><span class="handoff__step"><b>2</b>技能广场</span><em aria-hidden="true">›</em><span class="handoff__step"><b>3</b>搜索关键词</span>'
+    : '<span class="handoff__step"><b>1</b>填写需求</span><em aria-hidden="true">›</em><span class="handoff__step"><b>2</b>复制指令</span><em aria-hidden="true">›</em><span class="handoff__step"><b>3</b>粘贴到 TA</span>';
+  handoffSteps.setAttribute('aria-label', isFuture ? '客户端搜索流程' : '个性化流程');
+  document.getElementById('handoffActionLabel').textContent = isFuture
+    ? '查看技能搜索方式'
+    : '填写我的需求';
+}
+
+function switchGroup(target){
+  const next = (target === 'live' || target === 'future')
+    ? target
+    : (state.group === 'live' ? 'future' : 'live');
+  if(next === state.group || state.switching || state.busy) return;
+  state.switching = true;
+  clearAttract();
+
+  cardsEl.classList.add('is-switching');
+
+  setTimeout(() => {
+    state.group = next;
+    mount(GROUPS[next], false);
+    cardsEl.classList.add('is-entering');
+    void cardsEl.offsetWidth;
+    requestAnimationFrame(() => cardsEl.classList.add('is-entered'));
+    updateSwitchUI();
+
+    setTimeout(() => {
+      cardsEl.classList.remove('is-entering', 'is-entered');
+      state.switching = false;
+    }, 300);
+  }, 220);
+}
+
+tabBtns.forEach(btn => btn.addEventListener('click', () => switchGroup(btn.dataset.group)));
+
+/* ==========================================================================
+   7. 轻提示
+   ========================================================================== */
+function toast(html){
+  toastEl.innerHTML = html;
+  toastEl.classList.add('is-on');
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 3600);
+}
+
+/* ==========================================================================
+   8. 弹层与复制
+   ========================================================================== */
+const modalEl = document.getElementById('modal');
+const futureModalEl = document.getElementById('futureModal');
+let lastFocus = null;
+
+function anyModalOpen(){
+  return document.querySelector('.modal.is-on');
+}
+
+function closeAllDialogs(restore){
+  document.querySelectorAll('.modal.is-on').forEach(m => {
+    m.classList.remove('is-on');
+    m.setAttribute('aria-hidden', 'true');
+  });
+  if(!anyModalOpen()) document.body.style.overflow = '';
+  if(restore && lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  if(!restore) lastFocus = null;
+}
+
+function openDialog(el){
+  if(anyModalOpen()) closeAllDialogs(false);
+  lastFocus = document.activeElement;
+  el.classList.add('is-on');
+  el.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => {
+    const close = el.querySelector('.modal__close');
+    if(close) close.focus();
+  }, 120);
+}
+
+function closeDialog(el){
+  el.classList.remove('is-on');
+  el.setAttribute('aria-hidden', 'true');
+  if(!anyModalOpen()) document.body.style.overflow = '';
+  if(lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  lastFocus = null;
+}
+
+document.getElementById('modalClose').addEventListener('click', () => closeDialog(modalEl));
+document.getElementById('futureClose').addEventListener('click', () => closeDialog(futureModalEl));
+modalEl.addEventListener('click', e => { if(e.target === modalEl) closeDialog(modalEl); });
+futureModalEl.addEventListener('click', e => { if(e.target === futureModalEl) closeDialog(futureModalEl); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && anyModalOpen()){
+    closeDialog(document.querySelector('.modal.is-on'));
+  }
+});
+
+/* 复制能力：优先 Clipboard API，本地 file:// 下自动降级 */
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    return true;
+  }catch(err){ /* 继续尝试兼容方案 */ }
+
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+  ta.remove();
+  return ok;
+}
+
+const taPromptTemplates = {
+  travel: {
+    skill: '旅行规划',
+    fields: [
+      {label:'出发地', example:'南京'},
+      {label:'出游时长', options:['半天','一天','两天'], example:'一天'},
+      {label:'同行人、预算或偏好', example:'两位成人带一名孩子，人均 200 元，尽量坐地铁', optional:true, wide:true}
+    ],
+    task: '请按以下条件安排一次周末出游。',
+    result: '按出游时长分配路线和时间，写清交通、用餐和人均预算。无法确认的开放时间、预约或费用请标为“待核实”。'
+  },
+  study: {
+    skill: '学习辅导',
+    fields: [
+      {label:'年级', example:'小学六年级'},
+      {label:'学科', options:['语文','数学','英语','其他'], example:'数学'},
+      {label:'想解决的问题', example:'百分数应用题里，经常找错单位“1”', wide:true}
+    ],
+    task: '请帮我辅导下面的学习问题。',
+    result: '先用简单的话讲清思路，再出一道同类题，最后单独给答案和解析。若需要判断具体错因，先请我提供已批改的题目和答题过程。'
+  },
+  memory: {
+    skill: '图像处理',
+    fields: [
+      {label:'修复重点', options:['去划痕','改善清晰度','修正泛黄','黑白照片上色'], example:'去划痕'},
+      {label:'希望保留的细节', example:'保留人物样貌和原来的黑白质感', optional:true}
+    ],
+    task: '请按以下要求帮我修复一张老照片。',
+    result: '尽量保留人物样貌和原有构图。请先提示我添加照片，再按当前可用的图像能力处理。'
+  }
+};
+
+const taPromptForm = document.getElementById('taPromptForm');
+const taPromptScene = document.getElementById('taPromptScene');
+const taPromptFields = document.getElementById('taPromptFields');
+const taPromptText = document.getElementById('promptText');
+const taPromptStatus = document.getElementById('taPromptStatus');
+const taPromptCopy = document.getElementById('copyPrompt');
+
+function updateTaPrompt(){
+  const template = taPromptTemplates[taPromptScene.value];
+  const values = Array.from(taPromptFields.querySelectorAll('input,select'), input => input.value.trim());
+  const ready = template.fields.every((field,index) => field.optional || values[index]);
+  const details = template.fields.flatMap((field,index) =>
+    values[index] ? [field.label + '：' + values[index]] : []
+  );
+  taPromptText.value = ready ? [template.task, ...details, '', template.result].join('\n') : '';
+  taPromptCopy.disabled = !ready;
+  taPromptStatus.textContent = '';
+}
+
+function renderTaPromptFields(){
+  const template = taPromptTemplates[taPromptScene.value];
+  document.getElementById('taPromptSkill').textContent = '建议查找：' + template.skill + '类技能';
+  taPromptFields.replaceChildren(...template.fields.map(field => {
+    const label = document.createElement('label');
+    label.className = 'ta-form__field';
+    if(field.wide) label.classList.add('ta-form__field--wide');
+    const title = document.createElement('span');
+    title.textContent = field.label;
+    if(field.optional){
+      const optional = document.createElement('span');
+      optional.className = 'ta-form__optional';
+      optional.textContent = '（选填）';
+      title.append(optional);
+    }
+    const input = document.createElement(field.options ? 'select' : 'input');
+    input.required = !field.optional;
+    if(field.options){
+      input.append(new Option('请选择',''), ...field.options.map(option => new Option(option,option)));
+    }else{
+      input.placeholder = '例如：' + field.example;
+      input.maxLength = 160;
+    }
+    label.append(title,input);
+    return label;
+  }));
+  updateTaPrompt();
+}
+
+document.querySelectorAll('[data-open-modal]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if(state.group === 'future'){
+      const scene = SCENES.find(s => s.id === state.futureScene) || GROUPS.future[0];
+      if(scene) openFutureModal(scene);
+      return;
+    }
+    taPromptScene.value = state.scene;
+    renderTaPromptFields();
+    modalEl.querySelector('.modal__panel').scrollTop = 0;
+    openDialog(modalEl);
+  });
+});
+taPromptScene.addEventListener('change',renderTaPromptFields);
+taPromptFields.addEventListener('input',updateTaPrompt);
+document.getElementById('taPromptExample').addEventListener('click', () => {
+  const template = taPromptTemplates[taPromptScene.value];
+  taPromptFields.querySelectorAll('input,select').forEach((input,index) => {
+    input.value = template.fields[index].example;
+  });
+  updateTaPrompt();
+});
+taPromptForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const prompt = taPromptText.value;
+  if(!prompt) return;
+  const ok = await copyText(prompt);
+  taPromptStatus.textContent = ok ? '已复制。切到 TA，粘贴并发送。' : '请手动复制已选中的指令。';
+  if(!ok){
+    taPromptText.focus();
+    taPromptText.select();
+  }
+});
+
+function openFutureModal(scene, card){
+  document.getElementById('futureName').textContent = scene.name;
+  document.getElementById('futureRole').textContent = scene.role;
+  document.getElementById('futurePrompt').textContent = scene.prompt;
+
+  const chips = document.getElementById('futureChips');
+  chips.innerHTML = scene.keywords.map(k => `
+    <button class="future-chip" type="button" data-keyword="${k}" aria-label="复制关键词：${k}">
+      ${k}
+      <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <rect x="3.1" y="3.1" width="6.2" height="6.2" rx="1" stroke="currentColor" stroke-width=".9"/>
+        <path d="M2 8V2.7c0-.39.31-.7.7-.7H8" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/>
+      </svg>
+    </button>`).join('');
+
+  chips.querySelectorAll('.future-chip').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const k = btn.dataset.keyword;
+      const ok = await copyText(k);
+      toast(ok ? `已复制关键词：「<b>${k}</b>」` : '复制失败，请手动选择关键词');
+    });
+  });
+
+  const note = document.getElementById('futureNote');
+  note.textContent = scene.id === 'wealth'
+    ? '仅用于投资知识学习，不构成投资建议；需在客户端内手动搜索技能。'
+    : '本页暂不支持直连打开，请在 TeleAgent 客户端内搜索对应技能，具体以客户端实际提供的技能为准。';
+  note.classList.toggle('future-note--warn', scene.id === 'wealth');
+
+  openDialog(futureModalEl);
+}
+
+document.getElementById('copyFuture').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  const ok = await copyText(document.getElementById('futurePrompt').textContent.trim());
+  btn.textContent = ok ? '已复制' : '请手动复制';
+  if(ok) toast('已复制体验需求');
+  setTimeout(() => { btn.textContent = '复制'; }, 1800);
+});
+
+/* ==========================================================================
+   9. 背景几何环（静态，低干扰）
+   ========================================================================== */
+function buildRuneRing(){
+  const svg = document.getElementById('runeRing');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const add = (tag, attrs) => {
+    const n = document.createElementNS(NS, tag);
+    for(const k in attrs) n.setAttribute(k, attrs[k]);
+    svg.appendChild(n);
+    return n;
+  };
+
+  add('circle', {cx:500, cy:500, r:452, fill:'none', stroke:'rgba(233,201,138,.14)', 'stroke-width':1, 'stroke-dasharray':'1 13'});
+  add('circle', {cx:500, cy:500, r:392, fill:'none', stroke:'rgba(120,220,215,.075)', 'stroke-width':1, 'stroke-dasharray':'44 20'});
+  add('circle', {cx:500, cy:500, r:314, fill:'none', stroke:'rgba(233,201,138,.06)', 'stroke-width':1});
+  add('path', {
+    d:'M500 190 L768 344 V656 L500 810 L232 656 V344 Z',
+    fill:'none', stroke:'rgba(233,201,138,.075)', 'stroke-width':1
+  });
+  add('path', {
+    d:'M500 262 L706 380 V620 L500 738 L294 620 V380 Z',
+    fill:'none', stroke:'rgba(120,220,215,.05)', 'stroke-width':1
+  });
+
+  for(let i = 0; i < 8; i++){
+    const a = i * Math.PI / 4;
+    add('circle', {
+      cx:(500 + 452 * Math.cos(a)).toFixed(1),
+      cy:(500 + 452 * Math.sin(a)).toFixed(1),
+      r:1.5,
+      fill:'rgba(233,201,138,.28)'
+    });
+  }
+}
+buildRuneRing();
+
+/* ==========================================================================
+   10. 背景星尘
+   ========================================================================== */
+(function dustField(){
+  const canvas = document.getElementById('dust');
+  const ctx = canvas.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce) return;
+
+  const COLORS = [
+    [111, 211, 189],
+    [226, 180, 95],
+    [143, 183, 154]
+  ];
+  let W = 0, H = 0, dpr = 1, particles = [], sprites = [];
+
+  function makeSprite(rgb){
+    const s = 64;
+    const c = document.createElement('canvas');
+    c.width = c.height = s;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+    grd.addColorStop(0, `rgba(${rgb.join(',')},.95)`);
+    grd.addColorStop(.35, `rgba(${rgb.join(',')},.42)`);
+    grd.addColorStop(1, `rgba(${rgb.join(',')},0)`);
+    g.fillStyle = grd;
+    g.fillRect(0, 0, s, s);
+    return c;
+  }
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.width = Math.floor(innerWidth * dpr);
+    H = canvas.height = Math.floor(innerHeight * dpr);
+    canvas.style.width = innerWidth + 'px';
+    canvas.style.height = innerHeight + 'px';
+  }
+
+  function init(){
+    particles = [];
+    const count = innerWidth > 1600 ? 34 : 24;
+    for(let i = 0; i < count; i++){
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: (Math.random() * 1.2 + .35) * dpr,
+        vx: (Math.random() - .5) * .022 * dpr,
+        vy: -(Math.random() * .06 + .015) * dpr,
+        a: Math.random() * .26 + .07,
+        ph: Math.random() * Math.PI * 2,
+        amp: Math.random() * .2 + .06,
+        sp: Math.random() * .0008 + .0003,
+        c: Math.floor(Math.random() * COLORS.length)
+      });
+    }
+    sprites = COLORS.map(makeSprite);
+  }
+
+  let t = 0;
+  function frame(){
+    t += 1;
+    ctx.clearRect(0, 0, W, H);
+    for(const p of particles){
+      p.x += p.vx + Math.sin(t * p.sp + p.ph) * p.amp * .06;
+      p.y += p.vy;
+      if(p.y < -20) { p.y = H + 20; p.x = Math.random() * W; }
+      if(p.x < -20) p.x = W + 20;
+      if(p.x > W + 20) p.x = -20;
+
+      const twinkle = .7 + Math.sin(t * .012 + p.ph) * .3;
+      ctx.globalAlpha = p.a * twinkle;
+      const size = p.r * 10;
+      ctx.drawImage(sprites[p.c], p.x - size / 2, p.y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  resize(); init(); frame();
+  addEventListener('resize', () => { resize(); init(); });
+})();
+
+/* ==========================================================================
+   11. 从 Demo 返回时复位（含 bfcache 恢复）
+   ========================================================================== */
+function resetStage(){
+  state.busy = false;
+  state.switching = false;
+
+  clearAttract();
+  routeEl.classList.remove('is-on');
+  routeEl.setAttribute('aria-hidden', 'true');
+  cardsEl.classList.remove('is-switching', 'is-entering', 'is-entered');
+  document.body.style.overflow = '';
+  closeAllDialogs(false);
+  window.scrollTo(0, 0);
+
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.remove('is-pressed');
+    c.style.pointerEvents = '';
+    c.style.opacity = '';
+    c.style.transform = '';
+    c.style.filter = '';
+    c.style.transition = '';
+    c.style.setProperty('--rx', '0deg');
+    c.style.setProperty('--ry', '0deg');
+  });
+
+  if(state.group !== 'live'){
+    state.group = 'live';
+    mount(GROUPS.live, false);
+    updateSwitchUI();
+  }
+}
+window.addEventListener('pageshow', e => { if(e.persisted) resetStage(); });
+
+/* ==========================================================================
+   12. 厅店待机：无人操作时轮流点亮卡片；长时间无人则自动复位
+   ========================================================================== */
+const KIOSK = {idleMs: 6000, stepMs: 3400, resetMs: 120000};
+const motionReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+let kioskIdleTimer = 0, kioskCycleTimer = 0, kioskResetTimer = 0, kioskIdx = 0, kioskLastAt = 0;
+
+function kioskCards(){ return [...cardsEl.querySelectorAll('.card')]; }
+
+function clearAttract(){
+  clearInterval(kioskCycleTimer);
+  kioskCycleTimer = 0;
+  kioskCards().forEach(c => c.classList.remove('is-attract'));
+}
+
+function stepAttract(){
+  if(motionReduce.matches || document.hidden || state.busy || state.switching || anyModalOpen()){
+    clearAttract();
+    return;
+  }
+  const cards = kioskCards();
+  if(!cards.length) return;
+  cards.forEach(c => c.classList.remove('is-attract'));
+  kioskIdx = kioskIdx % cards.length;
+  cards[kioskIdx].classList.add('is-attract');
+  kioskIdx += 1;
+}
+
+function startAttract(){
+  if(kioskCycleTimer || motionReduce.matches) return;
+  kioskIdx = 0;
+  stepAttract();
+  kioskCycleTimer = setInterval(stepAttract, KIOSK.stepMs);
+}
+
+function scheduleAttract(){
+  clearTimeout(kioskIdleTimer);
+  kioskIdleTimer = setTimeout(startAttract, KIOSK.idleMs);
+}
+
+/* 长时间无人：关闭弹层、回到三个体验场景，给下一位顾客干净的起点 */
+function idleReset(){
+  if(state.busy || document.hidden) return;
+  closeAllDialogs(false);
+  if(document.body.style.overflow) document.body.style.overflow = '';
+  if(state.group === 'future' && !state.switching) switchGroup();
+  window.scrollTo(0, 0);
+}
+
+function scheduleIdleReset(){
+  clearTimeout(kioskResetTimer);
+  kioskResetTimer = setTimeout(idleReset, KIOSK.resetMs);
+}
+
+function onKioskActivity(){
+  const now = Date.now();
+  if(now - kioskLastAt < 200) return;
+  kioskLastAt = now;
+  clearAttract();
+  scheduleAttract();
+  scheduleIdleReset();
+}
+
+['pointerdown','touchstart','keydown','wheel','mousemove'].forEach(type =>
+  window.addEventListener(type, onKioskActivity, {passive:true})
+);
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){
+    clearAttract();
+    clearTimeout(kioskIdleTimer);
+  }else{
+    kioskLastAt = 0;
+    onKioskActivity();
+  }
+});
+scheduleAttract();
+scheduleIdleReset();
+
+/* ==========================================================================
+   13. 启动
+   ========================================================================== */
+(function boot(){
+  mount(GROUPS.live, true);
+  updateSwitchUI();
+  window.addEventListener('load', () => {
+    const idle = window.requestIdleCallback || (callback => setTimeout(callback, 600));
+    idle(() => GROUPS.live.forEach(prefetchScene), {timeout:1800});
+  }, {once:true});
+})();
+</script>
+<script defer src="/assets/analytics.js"></script>
+</body>
+</html>

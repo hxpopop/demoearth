@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI家庭记忆馆 · 老照片焕新 · 家庭故事生成</title>
+<style>
+/* ============================================================
+   AI家庭记忆馆 —— 视觉系统
+   深色暖调 + 柔和暖金 / 青绿高光 + 毛玻璃 + 胶片颗粒感
+   ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg0:#0f0d0a; --bg1:#161310; --bg2:#1d1813;
+  --gold:#e2b45f; --gold-bright:#f4cd85; --gold-deep:#c98f3d;
+  --gold-dim:rgba(226,180,95,.35); --gold-faint:rgba(226,180,95,.12);
+  --teal:#6fd3bd; --teal-dim:rgba(111,211,189,.30);
+  --ink:#f5efe4; --ink-2:rgba(245,239,228,.66); --ink-3:rgba(245,239,228,.4);
+  --card:rgba(255,255,255,.045); --card-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.09); --line-gold:rgba(226,180,95,.35);
+  --radius:18px; --radius-sm:12px;
+  --sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  --serif:"STZhongsong","SimSun","Songti SC",Georgia,"Times New Roman",serif;
+  --shadow-card:0 18px 50px rgba(0,0,0,.42);
+  --glow-gold:0 8px 34px rgba(226,180,95,.22);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans); color:var(--ink); background:var(--bg0);
+  min-height:100vh; overflow-x:hidden;
+  background-image:
+    radial-gradient(1100px 760px at 12% -8%, rgba(226,180,95,.075), transparent 62%),
+    radial-gradient(950px 700px at 94% 108%, rgba(111,211,189,.055), transparent 60%),
+    radial-gradient(700px 500px at 85% -5%, rgba(226,180,95,.04), transparent 55%),
+    linear-gradient(180deg,#14110d 0%,#0e0c09 46%,#100d0a 100%);
+  background-attachment:fixed;
+}
+/* 全页胶片颗粒感 */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.7'/></svg>");}
+a{color:inherit;text-decoration:none}
+button{font-family:var(--sans);cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+::selection{background:rgba(226,180,95,.35)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(226,180,95,.22);border-radius:9px}
+::-webkit-scrollbar-thumb:hover{background:rgba(226,180,95,.4)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- 顶部导航 ---------------- */
+.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:26px;
+  padding:0 clamp(16px,3vw,40px);height:62px;
+  background:rgba(16,13,10,.72);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);}
+.topbar::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(226,180,95,.4) 22%,rgba(226,180,95,.14) 50%,rgba(111,211,189,.25) 80%,transparent);}
+.brand{display:flex;align-items:center;gap:11px;cursor:pointer;flex-shrink:0}
+.brand-logo{width:34px;height:34px;flex-shrink:0}
+.brand-name{font-size:16.5px;font-weight:700;letter-spacing:.5px}
+.brand-slogan{font-size:10.5px;color:var(--ink-3);letter-spacing:1px;margin-top:1px}
+.tabs{display:flex;gap:8px;margin:0 auto;background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:5px;backdrop-filter:blur(14px);}
+.tab{position:relative;padding:7px 22px;border-radius:999px;font-size:13.5px;color:var(--ink-2);
+  transition:all .28s ease;letter-spacing:.5px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.active{color:#241703;font-weight:700;
+  background:linear-gradient(135deg,#f0c874,#dca54a);box-shadow:0 4px 18px rgba(226,180,95,.35)}
+.tele-badge{flex-shrink:0;display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-3);
+  border:1px solid var(--line);border-radius:999px;padding:5px 13px;letter-spacing:.5px}
+.tele-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);
+  box-shadow:0 0 8px var(--teal);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+
+main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,36px) 40px}
+
+/* ---------------- 首页 Hero ---------------- */
+#view-home{min-height:calc(100vh - 102px);display:flex;align-items:center;position:relative}
+.hero{width:100%;text-align:center;position:relative;padding:34px 0 10px}
+.hero-glow{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(760px,100%);height:420px;
+  background:radial-gradient(closest-side,rgba(226,180,95,.13),transparent 70%);pointer-events:none;
+  filter:blur(8px)}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;letter-spacing:4px;
+  color:var(--gold);text-transform:uppercase;padding:7px 20px;border:1px solid var(--line-gold);
+  border-radius:999px;background:rgba(226,180,95,.06);margin-bottom:26px}
+.hero-eyebrow::before,.hero-eyebrow::after{content:'✦';font-size:9px}
+.hero-title{font-size:clamp(32px,4.4vw,54px);font-weight:800;line-height:1.32;letter-spacing:2px;margin-bottom:22px}
+.hero-title .gold-text{
+  background:linear-gradient(118deg,#f8ddab 8%,#e2b45f 42%,#cf9340 72%,#f2cd88 96%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 4px 26px rgba(226,180,95,.25))}
+.hero-sub{font-size:clamp(14px,1.3vw,16.5px);color:var(--ink-2);letter-spacing:1.5px;margin-bottom:44px}
+.hero-entries{display:flex;gap:26px;justify-content:center;flex-wrap:wrap}
+.entry-card{position:relative;width:min(410px,86vw);text-align:left;padding:30px 30px 26px;
+  background:var(--card);border:1px solid var(--line);border-radius:22px;cursor:pointer;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  transition:transform .35s cubic-bezier(.2,.9,.3,1.4),border-color .3s,box-shadow .35s;overflow:hidden}
+.entry-card::before{content:'';position:absolute;inset:0;border-radius:22px;pointer-events:none;
+  background:radial-gradient(420px 180px at 18% 0%,rgba(226,180,95,.1),transparent 62%);opacity:0;transition:opacity .4s}
+.entry-card:hover{transform:translateY(-7px);border-color:var(--line-gold);box-shadow:var(--glow-gold)}
+.entry-card:hover::before{opacity:1}
+.entry-icon{width:58px;height:58px;margin-bottom:18px;border-radius:16px;padding:12px;
+  background:linear-gradient(140deg,rgba(226,180,95,.14),rgba(111,211,189,.08));
+  border:1px solid var(--line-gold);box-shadow:inset 0 0 18px rgba(226,180,95,.08);transition:all .4s}
+.entry-card:hover .entry-icon{box-shadow:inset 0 0 24px rgba(226,180,95,.2),0 0 26px rgba(226,180,95,.28);transform:scale(1.06) rotate(-3deg)}
+.entry-title{font-size:21px;font-weight:700;margin-bottom:9px;letter-spacing:1px}
+.entry-desc{font-size:13.5px;color:var(--ink-2);line-height:1.75;margin-bottom:18px}
+.entry-cta{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--gold);font-weight:600;letter-spacing:1px}
+.entry-cta .arr{transition:transform .3s}
+.entry-card:hover .entry-cta .arr{transform:translateX(6px)}
+.hero-flow{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:46px;flex-wrap:wrap}
+.flow-step{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-3);letter-spacing:1px}
+.flow-step b{color:var(--gold);font-weight:600}
+.flow-sep{color:rgba(226,180,95,.45);font-size:14px}
+.hero-hint{margin-top:22px;font-size:12px;color:var(--ink-3);letter-spacing:1.5px}
+.hero-hint em{color:var(--gold);font-style:normal}
+/* 首页漂浮旧照装饰 */
+.hero-deco{position:absolute;top:50%;pointer-events:none;opacity:.5;filter:grayscale(.4) sepia(.3);z-index:0}
+.hero-deco.l{left:-6%;transform:translateY(-72%) rotate(-8deg)}
+.hero-deco.r{right:-6%;transform:translateY(-26%) rotate(7deg)}
+.hero-deco .deco-frame{width:172px;border-radius:12px;overflow:hidden;border:5px solid rgba(240,230,210,.9);
+  box-shadow:0 24px 60px rgba(0,0,0,.55);animation:floaty 7s ease-in-out infinite}
+.hero-deco .deco-frame svg,.hero-deco .deco-frame img{display:block;width:100%;height:auto}
+.hero-deco.l .deco-frame{animation-delay:-3.5s}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-14px) rotate(-1.2deg)}}
+
+/* ---------------- 视图通用 ---------------- */
+.view{padding-top:26px}
+.view-head{text-align:center;margin-bottom:22px}
+.view-title{font-size:clamp(24px,2.6vw,32px);font-weight:800;letter-spacing:3px;margin-bottom:10px}
+.view-title .gold-text{background:linear-gradient(118deg,#f8ddab,#e2b45f 55%,#cf9340);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.view-desc{font-size:14px;color:var(--ink-2);letter-spacing:1px}
+.steps-bar{display:flex;justify-content:center;gap:0;margin:8px auto 30px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:9px}
+.step .s-dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;border:1px solid var(--line);color:var(--ink-3);background:var(--card);transition:all .35s}
+.step .s-label{font-size:12.5px;color:var(--ink-3);letter-spacing:1px;transition:color .3s}
+.step:not(:last-child)::after{content:'';width:clamp(22px,4vw,64px);height:1px;
+  background:linear-gradient(90deg,var(--line),rgba(226,180,95,.25));margin:0 12px}
+.step.active .s-dot{border-color:var(--gold);color:#241703;font-weight:700;
+  background:linear-gradient(135deg,#f0c874,#dca54a);box-shadow:0 0 16px rgba(226,180,95,.45)}
+.step.active .s-label{color:var(--gold);font-weight:600}
+.step.done .s-dot{border-color:rgba(111,211,189,.5);color:var(--teal)}
+.step.done .s-label{color:var(--ink-2)}
+.step-pane{animation:paneIn .45s ease both}
+@keyframes paneIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.pane-head{margin-bottom:18px}
+.pane-head h3{font-size:20px;font-weight:700;letter-spacing:1.5px;margin-bottom:7px}
+.pane-head .pane-hint{font-size:13px;color:var(--ink-3);letter-spacing:.5px}
+.pane-back{margin-top:20px;text-align:left}
+
+/* ---------------- 按钮 ---------------- */
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:13px 32px;border-radius:999px;font-size:15px;font-weight:700;letter-spacing:1.5px;
+  transition:transform .25s,box-shadow .3s,filter .3s;white-space:nowrap}
+.btn-gold{background:linear-gradient(135deg,#f2cd88,#dca54a);color:#241703;
+  box-shadow:0 8px 30px rgba(226,180,95,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn-gold:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 12px 38px rgba(226,180,95,.42)}
+.btn-gold:active{transform:translateY(0) scale(.98)}
+.btn-gold.wide{width:100%}
+.btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 24px;
+  border-radius:999px;font-size:13.5px;color:var(--ink-2);letter-spacing:1px;
+  border:1px solid var(--line);background:var(--card);transition:all .28s;white-space:nowrap}
+.btn-ghost:hover{color:var(--gold);border-color:var(--line-gold);background:rgba(226,180,95,.06)}
+.btn-ghost.sm{padding:8px 18px;font-size:12.5px}
+.btn-teal{background:linear-gradient(135deg,#8fe6d0,#4cb99f);color:#0a2620;
+  box-shadow:0 8px 28px rgba(111,211,189,.28),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-teal:hover{transform:translateY(-2px);filter:brightness(1.06)}
+
+/* ---------------- 照片选择网格（模块A 步骤1） ---------------- */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(246px,1fr));gap:20px}
+.photo-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px;cursor:pointer;transition:transform .32s cubic-bezier(.2,.9,.3,1.3),border-color .3s,box-shadow .35s}
+.photo-card:hover{transform:translateY(-5px);border-color:var(--line-gold);box-shadow:var(--glow-gold)}
+.photo-card.selected{border-color:var(--gold);box-shadow:0 0 0 4px rgba(226,180,95,.14),var(--glow-gold)}
+.photo-card.selected::after{content:'✓ 已选择';position:absolute;top:20px;right:20px;z-index:5;
+  font-size:11px;font-weight:700;color:#241703;background:linear-gradient(135deg,#f2cd88,#dca54a);
+  padding:4px 11px;border-radius:999px;box-shadow:0 4px 14px rgba(226,180,95,.4)}
+.photo-thumb{position:relative;aspect-ratio:var(--photo-ratio,4/3);border-radius:12px;overflow:hidden;background:#241d15}
+.photo-thumb svg{display:block;width:100%;height:100%}
+.photo-thumb .old-fx{filter:grayscale(1) sepia(.14) contrast(.93) brightness(.87) blur(.6px)}
+.photo-thumb .old-fx[data-old="yellowed"]{filter:sepia(.52) saturate(.55) contrast(.9) brightness(.87) blur(.5px)}
+.photo-thumb .old-fx[data-old="scratched"]{filter:sepia(.26) saturate(.72) contrast(.9) brightness(.9) blur(.45px)}
+.photo-thumb .old-fx[data-old="blurry"]{filter:blur(1.9px) saturate(.6) sepia(.18) brightness(.92) contrast(.92)}
+.photo-thumb .old-fx[data-old="upload"]{filter:sepia(.5) saturate(.5) brightness(.88) contrast(.92) blur(.9px)}
+.photo-thumb .old-fx[data-old="blackwhite"]{filter:grayscale(1) sepia(.14) contrast(.94) brightness(.88) blur(.55px)}
+/* 上传图旧化时叠划痕层 */
+.scratch-fx{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:100% 100%;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><g stroke='rgba(255,252,240,.55)' fill='none'><path d='M34 -8 L52 310' stroke-width='1.1'/><path d='M212 -12 L196 312' stroke-width='.8' opacity='.8'/><path d='M330 14 L356 286' stroke-width='.7' opacity='.65'/><path d='M120 40 L108 200' stroke-width='.6' opacity='.5'/></g><g fill='rgba(150,110,60,.22)'><ellipse cx='66' cy='258' rx='36' ry='13'/><ellipse cx='310' cy='36' rx='22' ry='8' opacity='.7'/></g></svg>")}
+.photo-thumb img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.photo-meta{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:0 3px}
+.photo-name{font-size:14px;font-weight:600;letter-spacing:.5px}
+.photo-era{font-size:11px;color:var(--ink-3);margin-top:3px}
+.photo-type-chip{font-size:10.5px;color:var(--gold);border:1px solid var(--line-gold);
+  padding:4px 10px;border-radius:999px;letter-spacing:1px;white-space:nowrap;background:rgba(226,180,95,.06)}
+.upload-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  border:1.5px dashed rgba(226,180,95,.35);border-radius:var(--radius);cursor:pointer;
+  transition:all .3s;min-height:240px;background:rgba(226,180,95,.03)}
+.upload-card:hover{border-color:var(--gold);background:rgba(226,180,95,.07);transform:translateY(-4px)}
+.upload-card .up-icon{width:46px;height:46px;color:var(--gold);opacity:.85}
+.upload-card .up-title{font-size:14.5px;font-weight:600;letter-spacing:1px}
+.upload-card .up-sub{font-size:12px;color:var(--ink-3);letter-spacing:.5px}
+
+/* ---------------- 模块A 步骤2：预览 + 修复能力 ---------------- */
+.r-layout{display:grid;grid-template-columns:1.06fr .94fr;gap:26px;align-items:start}
+.preview-pane{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.preview-frame{position:relative;aspect-ratio:var(--photo-ratio,4/3);width:100%;max-width:calc(76vh * var(--photo-ratio,1.333333));margin-inline:auto;border-radius:14px;overflow:hidden;background:#241d15;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.preview-frame svg,.preview-frame img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.preview-frame .old-fx{filter:sepia(.45) saturate(.6) brightness(.9) contrast(.93) blur(.7px)}
+.preview-frame[data-old="blackwhite"] .old-fx{filter:grayscale(1) sepia(.12) brightness(.88) contrast(.95) blur(.5px)}
+.preview-frame[data-old="yellowed"] .old-fx{filter:sepia(.5) saturate(.55) brightness(.88) blur(.5px)}
+.preview-frame[data-old="scratched"] .old-fx{filter:sepia(.26) saturate(.75) brightness(.9) blur(.4px)}
+.preview-frame[data-old="blurry"] .old-fx{filter:blur(1.8px) saturate(.62) sepia(.2) brightness(.92)}
+.preview-frame[data-old="upload"] .old-fx{filter:sepia(.5) saturate(.5) brightness(.88) contrast(.92) blur(.9px)}
+.preview-meta{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:0 4px}
+.preview-meta .pv-name{font-size:16px;font-weight:700;letter-spacing:1px}
+.preview-meta .pv-era{font-size:12px;color:var(--ink-3);margin-top:4px;letter-spacing:1px}
+.options-pane{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 20px 18px}
+.pane-sub{font-size:15px;font-weight:700;letter-spacing:1.5px;margin-bottom:14px;display:flex;align-items:center;gap:9px}
+.pane-sub::before{content:'';width:4px;height:15px;border-radius:3px;background:linear-gradient(180deg,#f2cd88,#dca54a)}
+.opt-list{display:flex;flex-direction:column;gap:10px}
+.opt-item{display:flex;align-items:center;gap:13px;padding:13px 15px;border-radius:14px;
+  border:1px solid var(--line);background:rgba(255,255,255,.025);cursor:pointer;transition:all .25s}
+.opt-item:hover{border-color:rgba(226,180,95,.45);background:rgba(226,180,95,.05)}
+.opt-item.on{border-color:var(--gold);background:rgba(226,180,95,.09);box-shadow:0 0 0 1px rgba(226,180,95,.3) inset}
+.opt-check{width:21px;height:21px;border-radius:7px;border:1.5px solid var(--line);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;transition:all .25s}
+.opt-item.on .opt-check{background:linear-gradient(135deg,#f2cd88,#dca54a);border-color:transparent;color:#241703;font-weight:800}
+.opt-icon{width:26px;height:26px;color:var(--gold);opacity:.9;flex-shrink:0}
+.opt-texts .o-name{font-size:14.5px;font-weight:600;letter-spacing:.5px}
+.opt-texts .o-desc{font-size:12px;color:var(--ink-3);margin-top:3px;letter-spacing:.3px}
+.opt-foot{display:flex;gap:14px;margin-top:18px;align-items:stretch}
+.opt-foot .btn-gold{flex:1}
+.opt-hintline{margin-top:12px;font-size:11.5px;color:var(--ink-3);text-align:center;letter-spacing:.5px}
+
+/* ---------------- AI 处理中舞台 ---------------- */
+.process-stage{position:relative;min-height:560px;border-radius:26px;overflow:hidden;
+  border:1px solid var(--line-gold);background:
+    radial-gradient(600px 300px at 50% -10%,rgba(226,180,95,.09),transparent 65%),
+    radial-gradient(500px 320px at 50% 110%,rgba(111,211,189,.06),transparent 60%),var(--card);
+  backdrop-filter:blur(16px);box-shadow:var(--shadow-card)}
+.process-inner{position:relative;display:flex;flex-direction:column;align-items:center;padding:44px 24px 175px}
+.particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.p-dot{position:absolute;border-radius:50%;pointer-events:none}
+.p-dot.g{background:rgba(226,180,95,.65);box-shadow:0 0 9px rgba(226,180,95,.75)}
+.p-dot.t{background:rgba(111,211,189,.55);box-shadow:0 0 9px rgba(111,211,189,.6)}
+@keyframes pFloat{0%{transform:translateY(0) scale(1);opacity:.25}50%{transform:translateY(-26px) scale(1.25);opacity:.85}100%{transform:translateY(-52px) scale(.8);opacity:0}}
+.proc-photo{position:relative;width:min(560px,88%);max-width:calc(60vh * var(--photo-ratio,1.333333));aspect-ratio:var(--photo-ratio,4/3);border-radius:18px;overflow:hidden;
+  background:#241d15;box-shadow:0 26px 70px rgba(0,0,0,.55),0 0 0 1px rgba(226,180,95,.25)}
+.proc-photo svg,.proc-photo img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;
+  animation:clrFocus 4s ease-in-out both}
+@keyframes clrFocus{0%{filter:sepia(.5) saturate(.5) brightness(.82) blur(7px)}55%{filter:sepia(.15) saturate(.9) brightness(1) blur(2.5px)}100%{filter:saturate(1.1) brightness(1.05) blur(0)}}
+.scanline{position:absolute;left:-4%;width:108%;height:86px;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,rgba(246,217,160,.14) 35%,rgba(255,236,190,.4) 50%,rgba(246,217,160,.14) 65%,transparent 100%);
+  filter:blur(3px);animation:scan 2.6s ease-in-out infinite}
+@keyframes scan{0%{top:-90px}100%{top:102%}}
+.scanline::after{content:'';position:absolute;left:0;right:0;top:50%;height:2px;
+  background:linear-gradient(90deg,transparent,#f6e4b4,transparent);box-shadow:0 0 18px 4px rgba(246,217,160,.5)}
+.proc-card{position:absolute;right:clamp(10px,4vw,44px);bottom:42px;display:flex;align-items:center;gap:16px;
+  background:rgba(24,19,14,.82);border:1px solid var(--line-gold);border-radius:18px;padding:14px 20px;z-index:8;
+  backdrop-filter:blur(18px);box-shadow:0 16px 50px rgba(0,0,0,.55),0 0 34px rgba(226,180,95,.14)}
+.ring-wrap{position:relative;width:88px;height:88px;flex-shrink:0}
+.ring-wrap svg{width:88px;height:88px;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.09);stroke-width:7}
+.ring-fg{fill:none;stroke:url(#ringGrad);stroke-width:7;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7}
+.proc-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:800;color:var(--gold-bright);letter-spacing:1px}
+.proc-now{max-width:300px;font-size:13.5px;color:var(--ink);letter-spacing:1px;line-height:1.7;
+  animation:textIn .5s ease both}
+@keyframes textIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.proc-steps{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:56px;max-width:720px}
+.proc-steps li{font-size:12px;color:var(--ink-3);letter-spacing:.5px;padding:7px 15px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);transition:all .45s}
+.proc-steps li.doing{color:var(--gold);border-color:var(--line-gold);background:rgba(226,180,95,.08);
+  box-shadow:0 0 16px rgba(226,180,95,.14)}
+.proc-steps li.done{color:var(--teal);border-color:rgba(111,211,189,.4)}
+.proc-steps li.done::after{content:' ✓'}
+
+/* ---------------- Before / After 滑杆对比 ---------------- */
+.result-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.result-title{font-size:26px;font-weight:800;letter-spacing:2px}
+.result-title .gold-text{background:linear-gradient(118deg,#f8ddab,#e2b45f 55%,#cf9340);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.result-sub{font-size:13px;color:var(--ink-3);margin-top:6px;letter-spacing:1px}
+.result-acts{display:flex;gap:10px;flex-wrap:wrap}
+.result-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:26px;align-items:start}
+.ba-compare{position:relative;aspect-ratio:var(--photo-ratio,4/5);width:100%;max-height:76vh;max-width:calc(76vh * var(--photo-ratio, .8));justify-self:center;border-radius:20px;overflow:hidden;cursor:ew-resize;
+  background:#241d15;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 0 1px rgba(226,180,95,.22);touch-action:none;user-select:none}
+.ba-layer{position:absolute;inset:0;overflow:hidden}
+.ba-layer svg,.ba-layer img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 50%;pointer-events:none;-webkit-user-drag:none}
+.ba-after .ph-new{transition:filter .3s ease}
+.ba-after .ph-new{filter:saturate(1.12) contrast(1.06) brightness(1.06)}
+.ba-compare[data-style="natural"] .ba-after .real-photo-restored{filter:none}
+.ba-compare[data-style="bright"] .ba-after .ph-new{filter:saturate(1.42) contrast(1.1) brightness(1.15)}
+.ba-compare[data-style="nostalgic"] .ba-after .ph-new{filter:sepia(.3) saturate(1.18) contrast(1.03) brightness(1.06)}
+.ba-compare[data-style="bw"] .ba-after .ph-new{filter:grayscale(1) contrast(1.2) brightness(1.1)}
+.ba-before{clip-path:inset(0 52% 0 0)}
+.ba-before .old-fx,.ba-before img.old-fx{filter:grayscale(1) sepia(.13) contrast(.93) brightness(.87) blur(.55px)}
+.ba-before[data-old="yellowed"] .old-fx,.ba-before[data-old="yellowed"] img.old-fx{filter:sepia(.52) saturate(.55) brightness(.87) blur(.5px)}
+.ba-before[data-old="scratched"] .old-fx,.ba-before[data-old="scratched"] img.old-fx{filter:sepia(.26) saturate(.72) brightness(.9) blur(.45px)}
+.ba-before[data-old="blurry"] .old-fx,.ba-before[data-old="blurry"] img.old-fx{filter:blur(1.9px) saturate(.6) sepia(.18) brightness(.92)}
+.ba-before[data-old="upload"] .old-fx,.ba-before[data-old="upload"] img.old-fx{filter:sepia(.5) saturate(.5) brightness(.88) contrast(.92) blur(.9px)}
+.ba-handle{position:absolute;top:0;bottom:0;left:48%;width:0;z-index:6}
+.ba-line{position:absolute;top:0;bottom:0;left:-1px;width:2.5px;
+  background:linear-gradient(180deg,rgba(246,217,160,.95),rgba(226,180,95,.6));box-shadow:0 0 16px rgba(246,217,160,.65)}
+.ba-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;
+  background:rgba(26,20,14,.85);border:1.5px solid rgba(246,217,160,.8);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 22px rgba(226,180,95,.35);
+  transition:transform .25s}
+.ba-compare:hover .ba-knob{transform:translate(-50%,-50%) scale(1.1)}
+.ba-knob::before{content:'◄';font-size:8px;color:#f6e4b4;margin-right:5px}
+.ba-knob::after{content:'►';font-size:8px;color:#f6e4b4;margin-left:5px}
+.ba-tag{position:absolute;top:14px;z-index:5;font-size:11.5px;letter-spacing:2px;color:var(--ink-2);
+  padding:5px 13px;border-radius:999px;background:rgba(20,16,11,.62);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.ba-tag.b-left{left:14px}
+.ba-tag.b-right{right:14px;color:#2a1c05;background:linear-gradient(135deg,#f2cd88,#dca54a);border:none;font-weight:700}
+.ba-tip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;font-size:11px;letter-spacing:2px;
+  color:rgba(245,239,228,.72);background:rgba(20,16,11,.6);padding:5px 14px;border-radius:999px;backdrop-filter:blur(8px);
+  border:1px solid var(--line);pointer-events:none;transition:opacity .6s}
+.ba-compare.dragged .ba-tip{opacity:0}
+.regen-fx{animation:regen .8s ease}
+@keyframes regen{0%{filter:brightness(1.5) saturate(.4)}35%{filter:brightness(1.25) saturate(1.1)}100%{filter:none}}
+
+/* ---------------- 结果信息区 ---------------- */
+.result-info{display:flex;flex-direction:column;gap:16px}
+.info-block{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:17px 19px}
+.info-block h5{font-size:13px;color:var(--gold);letter-spacing:2.5px;margin-bottom:13px;font-weight:700;
+  display:flex;align-items:center;gap:8px}
+.info-block h5::before{content:'✦';font-size:10px;opacity:.8}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:12.5px;color:var(--ink);letter-spacing:1px;padding:7px 15px;border-radius:999px;
+  border:1px solid rgba(111,211,189,.45);background:rgba(111,211,189,.08)}
+.chip.gd{border-color:var(--line-gold);background:rgba(226,180,95,.09);color:var(--gold-bright)}
+.note-text{font-size:13.5px;color:var(--ink-2);line-height:2;letter-spacing:.5px}
+.style-btns{display:flex;flex-wrap:wrap;gap:9px}
+.style-btn{padding:9px 18px;border-radius:999px;font-size:12.5px;letter-spacing:1px;color:var(--ink-2);
+  border:1px solid var(--line);background:rgba(255,255,255,.03);transition:all .28s}
+.style-btn:hover{color:var(--gold);border-color:var(--line-gold);transform:translateY(-2px)}
+.style-btn.on{color:#241703;font-weight:700;background:linear-gradient(135deg,#f2cd88,#dca54a);
+  border-color:transparent;box-shadow:0 5px 18px rgba(226,180,95,.35)}
+.quote-card{position:relative;background:linear-gradient(140deg,rgba(226,180,95,.1),rgba(111,211,189,.05)),var(--card);
+  border:1px solid var(--line-gold);border-radius:var(--radius);padding:22px 24px 16px;overflow:hidden}
+.quote-card::before{content:'“';position:absolute;left:14px;top:2px;font-size:52px;color:rgba(226,180,95,.4);
+  font-family:var(--serif);line-height:1}
+.quote-text{font-family:var(--serif);font-size:16.5px;line-height:1.95;color:var(--ink);letter-spacing:1.5px;
+  padding-left:26px;font-style:italic}
+.quote-from{margin-top:10px;padding-left:26px;font-size:11px;color:var(--ink-3);letter-spacing:2px}
+.linkage-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;
+  border-radius:14px;font-size:14px;font-weight:700;letter-spacing:1px;color:var(--gold-bright);
+  border:1px solid var(--line-gold);background:rgba(226,180,95,.07);transition:all .3s}
+.linkage-btn:hover{background:rgba(226,180,95,.14);transform:translateY(-2px);box-shadow:var(--glow-gold)}
+.linkage-btn .lk-arrow{transition:transform .3s}
+.linkage-btn:hover .lk-arrow{transform:translateX(5px)}
+
+/* ---------------- 电信业务承接区 ---------------- */
+.cta-band{margin-top:34px;text-align:center;position:relative;border-radius:24px;padding:38px 28px 34px;
+  border:1px solid var(--line-gold);background:
+    radial-gradient(560px 200px at 50% 0%,rgba(226,180,95,.09),transparent 70%),var(--card);
+  backdrop-filter:blur(16px);overflow:hidden}
+.cta-band::before{content:'';position:absolute;top:0;left:18%;right:18%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(226,180,95,.7),transparent)}
+.cta-title{font-family:var(--serif);font-size:clamp(17px,1.8vw,21px);letter-spacing:2px;line-height:1.9;
+  color:var(--ink);margin-bottom:10px}
+.cta-sub{font-size:13.5px;color:var(--ink-2);letter-spacing:1px;margin-bottom:24px}
+.cta-sub b{color:var(--gold);font-weight:600}
+.cta-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+/* ---------------- 模块B：相册选择 ---------------- */
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:20px;margin-bottom:8px}
+.album-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;cursor:pointer;transition:transform .32s cubic-bezier(.2,.9,.3,1.3),border-color .3s,box-shadow .35s}
+.album-card:hover{transform:translateY(-5px);border-color:var(--line-gold);box-shadow:var(--glow-gold)}
+.album-card.selected{border-color:var(--gold);box-shadow:0 0 0 4px rgba(226,180,95,.14),var(--glow-gold)}
+.album-card.selected::after{content:'✓ 已选择';position:absolute;top:20px;right:20px;z-index:5;
+  font-size:11px;font-weight:700;color:#241703;background:linear-gradient(135deg,#f2cd88,#dca54a);
+  padding:4px 11px;border-radius:999px;box-shadow:0 4px 14px rgba(226,180,95,.4)}
+.album-mosaic{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#241d15;display:flex}
+.album-mosaic .m-main{flex:1.5}
+.album-mosaic .m-side{flex:1;display:flex;flex-direction:column}
+.album-mosaic .m-side .m-cell{flex:1;overflow:hidden}
+.album-mosaic svg,.album-mosaic img{display:block;width:100%;height:100%;object-fit:cover}
+.album-mosaic .m-side .m-cell svg{height:100%}
+.album-name{margin-top:12px;font-size:15.5px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+.album-name .al-badge{font-size:10.5px;font-weight:600;color:var(--teal);border:1px solid rgba(111,211,189,.45);
+  padding:3px 9px;border-radius:999px;letter-spacing:1px}
+.album-sub{margin-top:5px;font-size:12px;color:var(--ink-3);letter-spacing:.5px}
+.pick-zone{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.pick-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pick-head h4{font-size:15px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;gap:9px}
+.pick-head h4::before{content:'';width:4px;height:15px;border-radius:3px;background:linear-gradient(180deg,#f2cd88,#dca54a)}
+.pick-count{font-size:12px;color:var(--gold);letter-spacing:1px}
+.pick-row{display:flex;gap:12px;flex-wrap:wrap}
+.pick-tile{position:relative;width:120px;aspect-ratio:4/3;border-radius:10px;overflow:hidden;cursor:pointer;
+  border:2px solid transparent;transition:all .25s;background:#241d15}
+.pick-tile svg,.pick-tile img{display:block;width:100%;height:100%;object-fit:cover}
+.pick-tile:hover{transform:translateY(-3px) scale(1.02)}
+.pick-tile.on{border-color:var(--gold);box-shadow:0 0 16px rgba(226,180,95,.35)}
+.pick-tile .pk-check{position:absolute;right:6px;bottom:6px;width:19px;height:19px;border-radius:50%;
+  background:rgba(20,16,11,.7);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:transparent;backdrop-filter:blur(4px)}
+.pick-tile.on .pk-check{background:linear-gradient(135deg,#f2cd88,#dca54a);border-color:transparent;color:#241703;font-weight:800}
+
+/* ---------------- 模块B 步骤2：设定表单 ---------------- */
+.s-layout{display:grid;grid-template-columns:.92fr 1.08fr;gap:26px;align-items:start}
+.s-left{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:19px}
+.s-thumb-row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 16px}
+.s-thumb{width:104px;aspect-ratio:4/3;border-radius:9px;overflow:hidden;border:1px solid var(--line);transition:transform .25s}
+.s-thumb:hover{transform:scale(1.06)}
+.s-thumb svg,.s-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.s-right{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px 20px}
+.form-row{margin-bottom:18px}
+.form-row .fr-label{font-size:13px;color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:10px;display:block}
+.form-row .fr-label .optional{color:var(--ink-3);font-weight:400;font-size:11px;margin-left:6px}
+.seg-group{display:flex;flex-wrap:wrap;gap:8px}
+.seg-pill{padding:9px 18px;border-radius:999px;font-size:13px;color:var(--ink-2);letter-spacing:.5px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);transition:all .25s}
+.seg-pill:hover{color:var(--gold);border-color:var(--line-gold)}
+.seg-pill.on{color:#241703;font-weight:700;background:linear-gradient(135deg,#f2cd88,#dca54a);
+  border-color:transparent;box-shadow:0 5px 16px rgba(226,180,95,.32)}
+.custom-input{margin-top:10px;width:100%;padding:11px 15px;border-radius:12px;font-size:13.5px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink);outline:none;
+  font-family:var(--sans);letter-spacing:.5px;transition:border-color .3s}
+.custom-input:focus{border-color:var(--gold)}
+.custom-input::placeholder{color:var(--ink-3)}
+.cover-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;
+  border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.cover-toggle-row .ct-text .ct-t{font-size:13.5px;font-weight:600;letter-spacing:.5px}
+.cover-toggle-row .ct-text .ct-d{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+.toggle{position:relative;width:46px;height:25px;border-radius:999px;background:rgba(255,255,255,.1);
+  border:1px solid var(--line);cursor:pointer;transition:all .3s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:2.5px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:#cfc6b8;transition:all .3s}
+.toggle.on{background:linear-gradient(135deg,rgba(242,205,136,.95),rgba(220,165,74,.95));border-color:transparent}
+.toggle.on::after{left:23px;background:#241703}
+
+/* ---------------- 故事结果页 ---------------- */
+.story-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.story-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;margin:22px 0}
+.tools-label{font-size:12.5px;color:var(--ink-3);letter-spacing:1.5px}
+.story-cover{position:relative;border-radius:24px;overflow:hidden;min-height:330px;max-height:400px;
+  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(226,180,95,.25);display:flex;align-items:flex-end}
+.story-cover .cover-bg{position:absolute;inset:0}
+.story-cover .cover-bg svg,.story-cover .cover-bg img{width:100%;height:100%;object-fit:cover;display:block}
+.story-cover .cover-bg .ph-new{filter:saturate(1.1) brightness(1.02)}
+.story-cover .cover-shade{position:absolute;inset:0;
+  background:linear-gradient(200deg,rgba(15,12,9,.05) 30%,rgba(15,12,9,.55) 62%,rgba(13,10,8,.88) 100%)}
+.cover-body{position:relative;z-index:3;padding:30px 36px;width:100%}
+.cover-eyebrow{font-size:11px;letter-spacing:4px;color:rgba(246,217,160,.85);margin-bottom:12px}
+.story-title{font-family:var(--serif);font-size:clamp(28px,3.4vw,42px);font-weight:800;letter-spacing:3px;
+  color:#fdf4e2;text-shadow:0 4px 24px rgba(0,0,0,.6);margin-bottom:10px;min-height:1.4em}
+.story-title.typing::after{content:'▍';color:var(--gold-bright);animation:blink .8s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.story-subtitle{font-size:14px;color:rgba(245,239,228,.85);letter-spacing:2.5px;margin-bottom:9px}
+.story-covertext{font-size:13.5px;color:rgba(245,239,228,.68);letter-spacing:1.5px;font-style:italic;font-family:var(--serif)}
+.story-summary{max-width:720px;margin:30px auto 8px;text-align:center;font-size:15px;line-height:2.2;
+  color:var(--ink-2);letter-spacing:1px;position:relative;padding:0 20px}
+.story-summary::before{content:'';position:absolute;left:50%;top:-14px;transform:translateX(-50%);
+  width:44px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.timeline{position:relative;max-width:820px;margin:36px auto 0;padding-left:8px}
+.tl-line-v{position:absolute;left:31px;top:8px;bottom:8px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,rgba(226,180,95,.6),rgba(226,180,95,.14) 70%,rgba(111,211,189,.35))}
+.tl-item{position:relative;display:block;padding-left:64px;margin-bottom:22px;
+  opacity:1;transform:none}
+.tl-item.in{animation:paneIn .45s ease both}
+.tl-dot{position:absolute;left:24px;top:30px;width:16px;height:16px;border-radius:50%;z-index:3;
+  background:radial-gradient(circle at 35% 35%,#f6dfa8,#dca54a);box-shadow:0 0 0 5px rgba(226,180,95,.14),0 0 18px rgba(226,180,95,.5)}
+.tl-idx{position:absolute;left:0;top:52px;width:64px;text-align:center;font-size:10.5px;color:var(--gold);letter-spacing:2px}
+.story-card{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;margin-left:0;min-width:0;
+  background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  transition:transform .35s,border-color .3s,box-shadow .35s}
+.story-card:hover{transform:translateY(-4px);border-color:var(--line-gold);box-shadow:var(--glow-gold)}
+.sc-photo{position:relative;background:#241d15;overflow:hidden;min-height:220px}
+.sc-photo svg,.sc-photo img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.sc-photo img{object-fit:contain}
+.story-card:hover .sc-photo svg,.story-card:hover .sc-photo img{transform:scale(1.06)}
+.sc-photo .ph-new{filter:saturate(1.08) brightness(1.03)}
+.sc-photo img.ph-new{filter:saturate(1.08) brightness(1.04)}
+.sc-body{padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+.sc-title{font-size:16.5px;font-weight:700;letter-spacing:1.5px;color:var(--gold-bright)}
+.sc-text{font-size:13.5px;color:var(--ink-2);line-height:2;letter-spacing:.5px}
+@media (prefers-reduced-motion:reduce){.tl-item.in{animation:none}.sc-photo img{transition:none}}
+.sc-text.regen{text-animate:none;animation:textIn .5s ease both}
+.sc-tags{display:flex;gap:8px;flex-wrap:wrap}
+.sc-tag{font-size:11px;color:var(--teal);border:1px solid rgba(111,211,189,.4);padding:3px 11px;
+  border-radius:999px;letter-spacing:1px}
+.kw-block{max-width:820px;margin:34px auto 0;text-align:center}
+.kw-block h5{font-size:13px;color:var(--gold);letter-spacing:3px;margin-bottom:15px;font-weight:700}
+.kw-block h5::before{content:'✦ ';font-size:10px}
+.kw-block h5::after{content:' ✦';font-size:10px}
+.kw-chip{font-size:13.5px;color:var(--ink);letter-spacing:2px;padding:9px 20px;margin:5px;
+  border-radius:999px;border:1px solid var(--line-gold);background:rgba(226,180,95,.06);
+  transition:all .3s;display:inline-block}
+.kw-chip:hover{background:rgba(226,180,95,.15);transform:translateY(-2px);box-shadow:var(--glow-gold)}
+.story-quote{max-width:760px;margin:38px auto 0;position:relative;text-align:center;padding:34px 44px 28px;
+  border:1px solid var(--line-gold);border-radius:24px;
+  background:linear-gradient(150deg,rgba(226,180,95,.1),rgba(111,211,189,.045)),var(--card);overflow:hidden}
+.story-quote::before{content:'“';position:absolute;left:50%;top:-6px;transform:translateX(-50%);
+  font-size:64px;color:rgba(226,180,95,.35);font-family:var(--serif)}
+.story-quote .q-main{font-family:var(--serif);font-size:clamp(17px,2vw,21px);letter-spacing:2px;line-height:2;
+  color:#fbf2df;font-style:italic;padding-top:22px}
+.story-quote .q-sign{margin-top:14px;font-size:11.5px;color:var(--ink-3);letter-spacing:3px}
+.linkage-row{display:flex;gap:14px;justify-content:center;margin-top:30px;flex-wrap:wrap}
+
+/* ---------------- 漂浮照片（故事生成动画） ---------------- */
+.float-photos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.f-photo{position:absolute;width:92px;aspect-ratio:4/3;border-radius:9px;overflow:hidden;
+  border:2px solid rgba(246,217,160,.5);box-shadow:0 16px 44px rgba(0,0,0,.55),0 0 22px rgba(226,180,95,.25);
+  animation:fPhoto 4.2s ease-in-out infinite}
+.f-photo svg,.f-photo img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes fPhoto{0%,100%{transform:translateY(0) rotate(var(--rot,0deg));opacity:.85}50%{transform:translateY(-24px) rotate(calc(var(--rot,0deg) + 2.5deg));opacity:1}}
+.tl-draw{position:absolute;left:50%;top:14px;bottom:14px;width:2px;transform:translateX(-50%);
+  background:linear-gradient(180deg,rgba(226,180,95,.75),rgba(111,211,189,.4));
+  transform-origin:top;animation:tlGrow 2.6s ease both}
+@keyframes tlGrow{from{transform:translateX(-50%) scaleY(0)}to{transform:translateX(-50%) scaleY(1)}}
+
+/* ---------------- Toast ---------------- */
+#toastWrap{position:fixed;bottom:34px;left:50%;transform:translateX(-50%);z-index:100;
+  display:flex;flex-direction:column;gap:10px;align-items:center;pointer-events:none}
+.toast{display:flex;align-items:center;gap:11px;padding:13px 24px;border-radius:999px;font-size:13.5px;
+  letter-spacing:1px;color:var(--ink);background:rgba(26,21,15,.88);border:1px solid var(--line-gold);
+  backdrop-filter:blur(16px);box-shadow:0 14px 44px rgba(0,0,0,.5),0 0 26px rgba(226,180,95,.12);
+  animation:toastIn .4s cubic-bezier(.2,.9,.3,1.3) both;max-width:min(560px,88vw)}
+.toast .t-ico{color:var(--gold);flex-shrink:0}
+.toast.out{animation:toastOut .35s ease both}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(14px) scale(.94)}}
+
+/* ---------------- Modal ---------------- */
+#modalWrap{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,6,4,.66);backdrop-filter:blur(10px);animation:fade .3s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{width:min(500px,90vw);border-radius:24px;padding:34px 36px 30px;position:relative;
+  background:linear-gradient(150deg,rgba(226,180,95,.07),rgba(111,211,189,.04)),#1b1611;
+  border:1px solid var(--line-gold);box-shadow:0 40px 110px rgba(0,0,0,.65),0 0 50px rgba(226,180,95,.1);
+  animation:modalIn .42s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes modalIn{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
+.modal-close{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ink-3);
+  border:1px solid var(--line);transition:all .25s}
+.modal-close:hover{color:var(--gold);border-color:var(--line-gold);transform:rotate(90deg)}
+.modal-tag{font-size:11px;letter-spacing:3px;color:var(--gold);margin-bottom:10px}
+.modal-title{font-size:23px;font-weight:800;letter-spacing:2px;margin-bottom:16px}
+.modal-body{font-size:14px;color:var(--ink-2);line-height:2.1;letter-spacing:.5px;margin-bottom:24px}
+.modal-body b{color:var(--gold);font-weight:600}
+.modal-foot{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---------------- 页脚 ---------------- */
+.foot{margin-top:52px;padding:20px 0 6px;text-align:center;font-size:11px;color:rgba(245,239,228,.28);letter-spacing:2px}
+.foot b{color:rgba(226,180,95,.5);font-weight:500}
+
+/* ---------------- 小屏 / 1366×768 适配 ---------------- */
+@media (max-width:1440px){
+  .brand-slogan{display:none}
+  .tab{padding:7px 16px;font-size:12.5px}
+}
+@media (max-width:1180px){
+  .r-layout,.s-layout,.result-grid{grid-template-columns:1fr}
+  .hero-deco{display:none}
+  .tele-badge{display:none}
+  .proc-card{right:50%;transform:translateX(50%);bottom:24px}
+  .tl-item{padding-left:52px}
+  .story-card{grid-template-columns:150px minmax(0,1fr)}
+  .tl-line-v{left:23px}.tl-dot{left:16px}.tl-idx{width:52px}
+}
+@media (max-width:760px){
+  .tabs{order:3;margin:0}
+  .topbar{flex-wrap:wrap;height:auto;padding:10px 16px;gap:10px}
+  .steps-bar .step:not(:last-child)::after{width:14px;margin:0 6px}
+  .story-card{grid-template-columns:1fr;margin-left:0}
+  .tl-line-v,.tl-dot,.tl-idx{display:none}
+  .tl-item{padding-left:0}
+  .sc-photo{aspect-ratio:4/3;min-height:0}
+  .cover-body{padding:22px}
+  .proc-photo{width:100%}
+}
+@media (max-height:820px){
+  #view-home{min-height:auto;padding:16px 0}
+  .hero-eyebrow{margin-bottom:16px}
+  .hero-entries{gap:18px}
+  .entry-card{padding:20px 22px 18px}
+  .entry-icon{width:46px;height:46px;margin-bottom:12px}
+  .hero-flow{margin-top:26px}
+  .hero-hint{margin-top:12px}
+  /* 矮屏（1366×768）下压缩视图头部与处理舞台，保证进度卡可见 */
+  .view{padding-top:10px}
+  .view-head{margin-bottom:10px}
+  .view-title{font-size:22px}
+  .view-desc{font-size:12.5px}
+  .steps-bar{margin:4px auto 14px}
+  .step .s-label{font-size:11.5px}
+  .process-stage{min-height:0}
+  .process-inner{padding:18px 16px 140px}
+  .proc-photo{width:min(370px,84%)}
+  .proc-steps{margin-top:26px}
+  .proc-card{padding:10px 16px;bottom:30px}
+  .ring-wrap,.ring-wrap svg{width:72px;height:72px}
+  .proc-pct{font-size:15px}
+  .proc-now{max-width:260px;font-size:12.5px}
+  .story-cover{min-height:280px}
+  .r-layout{gap:18px}
+  .opt-item{padding:10px 13px}
+  .result-head{margin-bottom:14px}
+  .result-grid{gap:18px}
+}
+</style>
+<style>
+/* DemoEarth · 返回聚合页 */
+.de-home{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 10px;border-radius:999px;background:rgba(6,14,12,.72);border:1px solid rgba(233,201,138,.38);color:#F6EBD2;font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-decoration:none;line-height:1;white-space:nowrap;box-shadow:0 6px 18px -14px rgba(0,0,0,.6);transition:background-color .25s ease,border-color .25s ease,box-shadow .25s ease,transform .25s ease}
+.de-home:hover{background:rgba(8,20,17,.94);border-color:rgba(233,201,138,.72);box-shadow:0 10px 24px -14px rgba(0,0,0,.8)}
+.de-home:focus-visible{outline:2px solid rgba(233,201,138,.8);outline-offset:3px}
+.de-home svg{width:13px;height:13px;flex:0 0 auto;opacity:.85;transition:transform .25s ease}
+.de-home:hover svg{transform:translateX(-3px)}
+@media print{.de-home{display:none}}
+</style>
+</head>
+<body>
+
+<!-- 共享SVG defs：进度环渐变 -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2cd88"/><stop offset="1" stop-color="#6fd3bd"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- ================= 顶部导航 ================= -->
+<nav class="topbar">
+  <div class="brand" onclick="goHome()">
+    <svg class="brand-logo" viewBox="0 0 40 40" fill="none">
+      <rect x="4" y="7" width="26" height="26" rx="4" stroke="#e2b45f" stroke-width="2.2"/>
+      <path d="M8 26 l6-7 4 5 3-3 6 8" stroke="#e2b45f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="22" cy="14" r="2.6" fill="#6fd3bd"/>
+      <path d="M29 4 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2-3 -3-1.2 3-1.2z" fill="#f4cd85"/>
+    </svg>
+    <div>
+      <div class="brand-name">AI家庭记忆馆</div>
+      <div class="brand-slogan">修复旧照片，整理家庭故事</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab" id="tabRestore" onclick="enterModule('restore')">老照片焕新馆</button>
+    <button class="tab" id="tabStory" onclick="enterModule('story')">家庭影像故事馆</button>
+  </div>
+  <a class="de-home" href="index.html" title="返回 DemoEarth AI 场景探索馆" aria-label="返回 DemoEarth AI 场景探索馆聚合页"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回场景馆</span></a><div class="tele-badge"><span class="dot"></span>TeleAgent AI体验</div>
+</nav>
+
+<main>
+  <!-- ================= 首页 ================= -->
+  <section id="view-home">
+    <div class="hero">
+      <div class="hero-glow"></div>
+      <div class="hero-deco l"><div class="deco-frame" id="decoL"></div></div>
+      <div class="hero-deco r"><div class="deco-frame" id="decoR"></div></div>
+      <div class="hero-eyebrow">厅店现场体验 · 内置样片</div>
+      <h1 class="hero-title">让旧时光重新发光<br><span class="gold-text">让家庭记忆开口说话</span></h1>
+      <div class="hero-entries">
+        <article class="entry-card" onclick="enterModule('restore')">
+          <div class="entry-icon">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect x="4" y="8" width="24" height="24" rx="4" stroke="#e2b45f" stroke-width="2"/>
+              <path d="M8 26 l5-6 4 4 3-4 5 6" stroke="#e2b45f" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+              <circle cx="19" cy="15" r="2" fill="#6fd3bd"/>
+              <path d="M28 2 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4-3.6 -3.6-1.4 3.6-1.4z" fill="#f4cd85"/>
+              <path d="M35 22 v9 M31 26.5 h8" stroke="#6fd3bd" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="entry-title">修复一张老照片</div>
+          <div class="entry-desc">去划痕、去泛黄与色彩还原对比。</div>
+          <span class="entry-cta">开始焕新 <span class="arr">→</span></span>
+        </article>
+        <article class="entry-card" onclick="enterModule('story')">
+          <div class="entry-icon">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M6 10 h12 q3 0 3 3 v22 q0-3 -3-3 h-12z" stroke="#e2b45f" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M36 10 h-12 q-3 0 -3 3 v22 q0-3 3-3 h12z" stroke="#e2b45f" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="14" cy="19" r="2" fill="#6fd3bd"/><circle cx="27" cy="19" r="2" fill="#f4cd85"/>
+              <path d="M11 27 h6 M25 27 h6" stroke="#e2b45f" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M31 4 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1-2.6 -2.6-1 2.6-1z" fill="#6fd3bd"/>
+            </svg>
+          </div>
+          <div class="entry-title">制作一份家庭故事</div>
+          <div class="entry-desc">将多张照片串起家庭纪念册。</div>
+          <span class="entry-cta">开始创作 <span class="arr">→</span></span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 模块A：AI老照片焕新馆 ================= -->
+  <section id="view-restore" class="view hidden">
+    <div class="view-head">
+      <h2 class="view-title">AI老照片<span class="gold-text">焕新馆</span></h2>
+    </div>
+    <div class="steps-bar" id="rSteps"></div>
+
+    <!-- 步骤1：选择照片 -->
+    <div class="step-pane" id="rStep1">
+      <div class="pane-head">
+        <h3>选一张老照片</h3>
+      </div>
+      <div class="photo-grid" id="rPhotoGrid"></div>
+    </div>
+
+    <!-- 步骤2：选择修复能力 -->
+    <div class="step-pane hidden" id="rStep2">
+      <div class="r-layout">
+        <div class="preview-pane">
+          <div class="preview-frame" id="rPreviewFrame"></div>
+          <div class="preview-meta" id="rPreviewMeta"></div>
+        </div>
+        <div class="options-pane">
+          <h4 class="pane-sub">修复能力</h4>
+          <div class="opt-list" id="rOptList"></div>
+          <div class="opt-foot">
+            <button class="btn-ghost" id="rSelectAll">一键全开</button>
+            <button class="btn-primary btn-gold" id="rStartBtn">AI开始焕新 ✦</button>
+          </div>
+        </div>
+      </div>
+      <div class="pane-back"><button class="btn-ghost sm" onclick="setRStep(1)">← 换一张照片</button></div>
+    </div>
+
+    <!-- 步骤3：AI处理中 -->
+    <div class="step-pane hidden" id="rStep3"><div class="process-stage" id="rProcess"></div></div>
+
+    <!-- 步骤4：结果 -->
+    <div class="step-pane hidden" id="rStep4"><div id="rResult"></div></div>
+  </section>
+
+  <!-- ================= 模块B：AI家庭影像故事馆 ================= -->
+  <section id="view-story" class="view hidden">
+    <div class="view-head">
+      <h2 class="view-title">AI家庭影像<span class="gold-text">故事馆</span></h2>
+    </div>
+    <div class="steps-bar" id="sSteps"></div>
+
+    <!-- 步骤1：选择相册照片 -->
+    <div class="step-pane" id="sStep1">
+      <div class="pane-head">
+        <h3>选一组家庭照片</h3>
+      </div>
+      <div class="album-grid" id="sAlbumGrid"></div>
+      <div class="pick-zone" id="sPickZone"></div>
+    </div>
+
+    <!-- 步骤2：故事设定 -->
+    <div class="step-pane hidden" id="sStep2">
+      <div class="s-layout">
+        <div class="s-left">
+          <h4 class="pane-sub">已选照片 <span id="sSelCount" style="color:var(--gold)">0</span> 张</h4>
+          <div class="s-thumb-row" id="sThumbRow"></div>
+          <button class="btn-ghost sm" onclick="setSStep(1)">← 重新选择照片</button>
+        </div>
+        <div class="s-right">
+          <div class="form-row">
+            <span class="fr-label">故事主题</span>
+            <div class="seg-group" id="sThemeGroup"></div>
+          </div>
+          <div class="form-row">
+            <span class="fr-label">故事风格</span>
+            <div class="seg-group" id="sToneGroup"></div>
+          </div>
+          <div class="form-row">
+            <span class="fr-label">纪念对象<span class="optional">（选填）</span></span>
+            <div class="seg-group" id="sSubjectGroup"></div>
+          </div>
+          <div class="form-row">
+            <span class="fr-label">标题偏好<span class="optional">（选填）</span></span>
+            <input class="custom-input" id="sTitleHint" maxlength="20" placeholder="例如：岁月里的我们、家的旧时光">
+          </div>
+          <div class="form-row">
+            <div class="cover-toggle-row">
+              <div class="ct-text"><div class="ct-t">生成故事封面</div></div>
+              <div class="toggle on" id="sCoverToggle"></div>
+            </div>
+          </div>
+          <button class="btn-primary btn-gold wide" id="sStartBtn">AI生成家庭故事 ✦</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步骤3：AI创作中 -->
+    <div class="step-pane hidden" id="sStep3"><div class="process-stage" id="sProcess"></div></div>
+
+    <!-- 步骤4：故事结果 -->
+    <div class="step-pane hidden" id="sStep4"><div id="sResult"></div></div>
+  </section>
+
+  <div class="foot">TeleAgent · 本地示例体验 · <b>照片仅本机展示，不上传不保存</b></div>
+</main>
+
+<div id="toastWrap"></div>
+<div id="modalWrap" class="hidden"></div>
+
+<script>
+/* ============================================================
+ * Part 1 / 基础工具 + SVG照片场景库
+ * 所有"照片"均由SVG程序化绘制（零外部依赖，断网也能跑）
+ * 同一场景绘制两遍：旧照版（叠加划痕/噪点/暗角+CSS滤镜）
+ *                  焕新版（鲜亮色彩+光影增强）
+ * ============================================================ */
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+
+/* ---------- 渐变收集器：scene.draw() 内用 lg()/rg() 生成 defs ---------- */
+let _D='', _DB=[];
+const gid=i=>_D+i;
+function lg(id,c1,c2,vert=true){_DB.push(`<linearGradient id='${gid(id)}' x1='0' y1='0' x2='${vert?0:1}' y2='${vert?1:0}'><stop offset='0' stop-color='${c1}'/><stop offset='1' stop-color='${c2}'/></linearGradient>`);return `url(#${gid(id)})`}
+function rg(id,c1,c2){_DB.push(`<radialGradient id='${gid(id)}' cx='.5' cy='.5' r='.66'><stop offset='0' stop-color='${c1}'/><stop offset='1' stop-color='${c2}'/></radialGradient>`);return `url(#${gid(id)})`}
+
+/* ---------- 人物绘制（记忆感剪影扁平风，无五官） ---------- */
+function hairDo(st,x,hy,hh,c){
+  const top=`<path d='M ${x-hh*.47},${hy+hh*.06} q ${hh*.47},${-hh*.6} ${hh*.94},0 z' fill='${c}'/>`;
+  switch(st){
+    case 'short':return top+`<rect x='${x-hh*.52}' y='${hy+hh*.04}' width='${hh*.1}' height='${hh*.32}' rx='${hh*.05}' fill='${c}'/><rect x='${x+hh*.42}' y='${hy+hh*.04}' width='${hh*.1}' height='${hh*.32}' rx='${hh*.05}' fill='${c}'/>`;
+    case 'long':return top+`<rect x='${x-hh*.54}' y='${hy-hh*.3}' width='${hh*.2}' height='${hh*1.45}' rx='${hh*.09}' fill='${c}'/><rect x='${x+hh*.34}' y='${hy-hh*.3}' width='${hh*.2}' height='${hh*1.45}' rx='${hh*.09}' fill='${c}'/>`;
+    case 'braid':return top+`<rect x='${x-hh*.54}' y='${hy-hh*.3}' width='${hh*.18}' height='${hh*.9}' rx='${hh*.09}' fill='${c}'/><rect x='${x+hh*.36}' y='${hy-hh*.3}' width='${hh*.18}' height='${hh*.9}' rx='${hh*.09}' fill='${c}'/><circle cx='${x-hh*.45}' cy='${hy+hh*.75}' r='${hh*.09}' fill='${c}'/><circle cx='${x-hh*.45}' cy='${hy+hh*.95}' r='${hh*.08}' fill='${c}'/><circle cx='${x+hh*.45}' cy='${hy+hh*.75}' r='${hh*.09}' fill='${c}'/><circle cx='${x+hh*.45}' cy='${hy+hh*.95}' r='${hh*.08}' fill='${c}'/>`;
+    case 'bun':return top+`<circle cx='${x}' cy='${hy-hh*.42}' r='${hh*.16}' fill='${c}'/>`;
+    case 'child':return top+`<path d='M ${x},${hy-hh*.52} q ${hh*.12},${-hh*.28} ${hh*.2},0' stroke='${c}' stroke-width='${hh*.07}' fill='none' stroke-linecap='round'/>`;
+    case 'bald':return `<path d='M ${x-hh*.5},${hy-hh*.05} q ${hh*.5},${-hh*.42} ${hh},0 q ${hh*.06},${hh*.3} ${hh*.04},${hh*.34} l ${-hh*.1},0 q 0,${-hh*.2} ${-hh*.06},${-hh*.24} l ${-hh*.68},0 q ${-hh*.04},${hh*.04} ${-hh*.06},${hh*.24} l ${-hh*.1},0 q ${-hh*.02},${-hh*.04} ${-hh*.04},${-hh*.34} z' fill='${c}'/>`;
+    default:return top;
+  }
+}
+/* o:{x 中心,y 头顶,h 总高,skin,hair,style,top,bottom,pose:'stand|wave|holdL|holdR',seated,shadow,silhouette} */
+function person(o){
+  const x=o.x,y=o.y,h=o.h,hh=h*.17,bh=h*.42,lh=o.seated?h*.14:h*.34,sh=hh*1.55;
+  const hy=y+hh*.5,ty=y+hh-2,footY=y+hh+bh+lh;
+  let s='';
+  if(o.shadow!==false)s+=`<ellipse cx='${x}' cy='${footY-2}' rx='${sh*.62}' ry='3.5' fill='rgba(30,20,10,.16)'/>`;
+  const skin=o.silhouette?o.top:o.skin, hairC=o.silhouette?o.top:o.hair, topC=o.top, botC=o.silhouette?o.top:o.bottom;
+  const lw=hh*.34,gap=lw*.4;
+  s+=`<rect x='${x-lw-gap/2}' y='${footY-lh-4}' width='${lw}' height='${lh+4}' rx='${lw/2}' fill='${botC}'/>`;
+  s+=`<rect x='${x+gap/2}' y='${footY-lh-4}' width='${lw}' height='${lh+4}' rx='${lw/2}' fill='${botC}'/>`;
+  if(!o.silhouette){
+    s+=`<ellipse cx='${x-lw/2-gap/2}' cy='${footY-2.5}' rx='${lw*.66}' ry='3.6' fill='#3a2c22'/>`;
+    s+=`<ellipse cx='${x+lw/2+gap/2}' cy='${footY-2.5}' rx='${lw*.66}' ry='3.6' fill='#3a2c22'/>`;
+  }
+  s+=`<rect x='${x-sh/2}' y='${ty}' width='${sh}' height='${bh}' rx='${Math.min(bh*.34,15)}' fill='${topC}'/>`;
+  const aw=hh*.3,ah=bh*.8,ay=ty+7,pL=x-sh/2-aw*.72,pR=x+sh/2-aw*.28;
+  let armL=`<rect x='${pL}' y='${ay}' width='${aw}' height='${ah}' rx='${aw/2}' fill='${topC}'/>`;
+  let armR=`<rect x='${pR}' y='${ay}' width='${aw}' height='${ah}' rx='${aw/2}' fill='${topC}'/>`;
+  if(o.pose==='wave')armR=`<g transform='rotate(-142 ${pR+aw*.4} ${ay+2})'><rect x='${pR}' y='${ay}' width='${aw}' height='${ah}' rx='${aw/2}' fill='${topC}'/></g>`;
+  if(o.pose==='holdR')armR=`<g transform='rotate(24 ${pR} ${ay+3})'><rect x='${pR}' y='${ay}' width='${aw}' height='${ah*.95}' rx='${aw/2}' fill='${topC}'/></g>`;
+  if(o.pose==='holdL')armL=`<g transform='rotate(-24 ${pL+aw} ${ay+3})'><rect x='${pL}' y='${ay}' width='${aw}' height='${ah*.95}' rx='${aw/2}' fill='${topC}'/></g>`;
+  if(o.pose==='clap'){armL=`<g transform='rotate(-30 ${pL+aw} ${ay})'><rect x='${pL}' y='${ay-4}' width='${aw}' height='${ah}' rx='${aw/2}' fill='${topC}'/></g>`;armR=`<g transform='rotate(30 ${pR} ${ay})'><rect x='${pR}' y='${ay-4}' width='${aw}' height='${ah}' rx='${aw/2}' fill='${topC}'/></g>`}
+  s+=armL+armR;
+  s+=`<ellipse cx='${x}' cy='${hy}' rx='${hh*.45}' ry='${hh*.52}' fill='${skin}'/>`;
+  s+=hairDo(o.style||'short',x,hy,hh,hairC);
+  return s;
+}
+/* ---------- 常用背景 / 道具 ---------- */
+const sky=(c1,c2,fy=0)=>`<rect width='400' height='300' fill='${lg('sky',c1,c2)}'/>`;
+const ground=(c1,c2,gy=230)=>`<rect x='0' y='${gy}' width='400' height='${300-gy}' fill='${lg('gd',c1,c2)}'/>`;
+const hill=(cx,baseY,w,h,c,op=1)=>`<path d='M ${cx-w/2},${baseY} q ${w/4},${-h*1.9} ${w/2},0 q ${w/4},${h*1.9} ${w/2},0 z' fill='${c}' opacity='${op}'/>`;
+const cloud=(x,y,s,c='#ffffff',op=.85)=>`<g fill='${c}' opacity='${op}'><ellipse cx='${x}' cy='${y}' rx='${22*s}' ry='${9*s}'/><ellipse cx='${x-16*s}' cy='${y+3*s}' rx='${14*s}' ry='${7*s}'/><ellipse cx='${x+16*s}' cy='${y+3*s}' rx='${15*s}' ry='${7*s}'/></g>`;
+const sun=(x,y,r,c1,c2)=>`<circle cx='${x}' cy='${y}' r='${r}' fill='${rg('sun',c1,c2)}'/>`;
+const tree=(x,gy,h,c1='#5d8a4a',c2='#7a5a3a')=>`<rect x='${x-2.5}' y='${gy-h*.42}' width='5' height='${h*.42}' rx='2' fill='${c2}'/><circle cx='${x}' cy='${gy-h*.58}' r='${h*.24}' fill='${c1}'/><circle cx='${x-h*.16}' cy='${gy-h*.46}' r='${h*.17}' fill='${c1}'/><circle cx='${x+h*.16}' cy='${gy-h*.48}' r='${h*.18}' fill='${c1}'/>`;
+const star=(x,y,r,op)=>`<circle cx='${x}' cy='${y}' r='${r}' fill='#f5ecc8' opacity='${op}'/>`;
+const propCalendar=(x,y)=>`<g><rect x='${x}' y='${y}' width='52' height='66' fill='#f7f3e8' stroke='#c8b28a' stroke-width='2'/><rect x='${x}' y='${y}' width='52' height='16' fill='#c0392b'/><text x='${x+26}' y='${y+12.5}' font-size='11' fill='#fff' text-anchor='middle' font-weight='bold'>1990</text><path d='M ${x+8},${y+56} l 10,-14 8,10 6,-7 12,11 z' fill='#7aa85c'/><circle cx='${x+40}' cy='${y+26}' r='4' fill='#e8b04b'/></g>`;
+const propTV=(x,y)=>`<g><rect x='${x}' y='${y}' width='58' height='46' rx='5' fill='#8a5f3a'/><rect x='${x+6}' y='${y+6}' width='34' height='30' rx='3' fill='#3d5a72'/><rect x='${x+44}' y='${y+8}' width='8' height='24' rx='3' fill='#6e4a2c'/><line x1='${x+12}' y1='${y-8}' x2='${x+6}' y2='${y+2}' stroke='#555' stroke-width='1.6'/><line x1='${x+22}' y1='${y-10}' x2='${x+30}' y2='${y+2}' stroke='#555' stroke-width='1.6'/></g>`;
+const propWindow=(x,y)=>`<g><rect x='${x}' y='${y}' width='76' height='58' fill='${lg('win','#cfe6f2','#e8f2f6')}' stroke='#a9885f' stroke-width='5'/><line x1='${x+38}' y1='${y}' x2='${x+38}' y2='${y+58}' stroke='#a9885f' stroke-width='4'/><line x1='${x}' y1='${y+29}' x2='${x+76}' y2='${y+29}' stroke='#a9885f' stroke-width='4'/><rect x='${x-9}' y='${y-6}' width='16' height='70' rx='6' fill='#c96f6f' opacity='.85'/><rect x='${x+69}' y='${y-6}' width='16' height='70' rx='6' fill='#c96f6f' opacity='.85'/></g>`;
+const propLantern=(x,y,s=1)=>`<g transform='translate(${x},${y}) scale(${s})'><line x1='0' y1='0' x2='0' y2='8' stroke='#d4a24e' stroke-width='2'/><ellipse cx='0' cy='26' rx='15' ry='18' fill='${rg('lan','#e8503a','#b03a2e')}'/><path d='M -12,16 q 12,6 24,0 M -14,26 q 14,7 28,0 M -12,36 q 12,6 24,0' stroke='rgba(255,220,150,.55)' stroke-width='1.4' fill='none'/><rect x='-5' y='44' width='10' height='5' rx='2' fill='#d4a24e'/><line x1='0' y1='49' x2='0' y2='60' stroke='#d4a24e' stroke-width='2'/></g>`;
+const propXi=(x,y,s=1)=>`<g transform='translate(${x},${y}) scale(${s})'><circle r='26' fill='rgba(242,205,136,.14)' stroke='#f2cd88' stroke-width='1.6' stroke-dasharray='3 4'/><text y='11' font-size='40' text-anchor='middle' fill='#f6e0a8' font-family='serif' font-weight='bold'>囍</text></g>`;
+const propCake=(x,y,candleN=3)=>{let s=`<g><rect x='${x-26}' y='${y-30}' width='52' height='16' rx='7' fill='#fdf3e3' stroke='#e8cfa8' stroke-width='1.5'/><rect x='${x-19}' y='${y-46}' width='38' height='18' rx='8' fill='#f2cd88'/><path d='M ${x-26},${y-16} q 6,5 10,0 q 5,5 10,0 q 5,5 10,0 q 5,5 16,0 l 0,16 l -52,0 z' fill='#fdf3e3'/>`;for(let i=0;i<candleN;i++){const cx=x-12+i*12;s+=`<rect x='${cx-1.5}' y='${y-58}' width='3' height='12' rx='1.5' fill='#e8503a'/><ellipse cx='${cx}' cy='${y-62}' rx='2.6' ry='4.4' fill='#ffb84b'/><ellipse cx='${cx}' cy='${y-63.5}' rx='1.3' ry='2.4' fill='#ffe9a8'/>`}return s+'</g>'};
+const propTable=(x,y,w=190)=>`<g><rect x='${x-w/2}' y='${y}' width='${w}' height='13' rx='5' fill='${lg('tb','#c9a06a','#a87d4e')}'/><rect x='${x-w/2+14}' y='${y+13}' width='10' height='52' fill='#8a5f3a'/><rect x='${x+w/2-24}' y='${y+13}' width='10' height='52' fill='#8a5f3a'/></g>`;
+const propTrain=(x,y)=>`<g><path d='M ${x},${y} h 250 a 26 26 0 0 1 26 26 v 20 h -320 a 12 12 0 0 1 -12 -12 v -8 a 26 26 0 0 1 26 -26 z' fill='${lg('tr','#f2f2ee','#d8d8d2')}'/><rect x='${x+18}' y='${y+8}' width='250' height='7' rx='3.5' fill='#3a6ea5'/><rect x='${x+30}' y='${y+24}' width='26' height='14' rx='3' fill='#4a5f74'/>${[70,108,146,184,222].map(dx=>`<rect x='${x+dx}' y='${y+24}' width='26' height='14' rx='3' fill='#5a7288'/>`).join('')}<circle cx='${x-6}' cy='${y+52}' r='9' fill='#2c2c2c'/><circle cx='${x+240}' cy='${y+52}' r='9' fill='#2c2c2c'/><line x1='${x+252}' y1='${y-8}' x2='${x+262}' y2='${y-24}' stroke='#4a5f74' stroke-width='3' stroke-linecap='round'/></g>`;
+const propSuitcase=(x,y)=>`<g><rect x='${x}' y='${y}' width='34' height='46' rx='6' fill='#b03a2e'/><rect x='${x+4}' y='${y+4}' width='26' height='38' rx='4' fill='none' stroke='rgba(255,255,255,.35)' stroke-width='1.5'/><line x1='${x+17}' y1='${y}' x2='${x+17}' y2='${y-12}' stroke='#8a8f95' stroke-width='3' stroke-linecap='round'/><circle cx='${x+17}' cy='${y+20}' r='3' fill='#f2cd88'/></g>`;
+const propBalloon=(x,y,c)=>`<g><ellipse cx='${x}' cy='${y}' rx='11' ry='13' fill='${c}'/><path d='M ${x},${y+13} q 3,4 0,7 q -3,4 0,8' stroke='rgba(255,255,255,.5)' stroke-width='1.2' fill='none'/><line x1='${x}' y1='${y+13}' x2='${x}' y2='${y+46}' stroke='rgba(255,255,255,.4)' stroke-width='1'/></g>`;
+const fireGlow=(x,y)=>`<circle cx='${x}' cy='${y}' r='72' fill='${rg('fw','rgba(255,160,60,.4)','rgba(255,160,60,0)')}'/>`;
+
+/* ============================================================
+ * 场景库 SCENES —— id → {label, era, type, draw()}
+ * type: blackwhite黑白 | yellowed泛黄 | scratched划痕 | blurry模糊
+ * （type 同时决定旧照滤镜与划痕密度）
+ * ============================================================ */
+const SCENES={
+/* ---- 模块A 内置老照片 ---- */
+'couple_1980':{label:'父母年轻时的合照',era:'约1980年代 · 照相馆留影',type:'blackwhite',draw(){
+  let s=sky('#a8cfe5','#e9eed6')+`<path d='M 0,238 q 60,-26 200,-10 q 90,8 200,-6 l 0,78 l -400,0 z' fill='#c2b384' opacity='.55'/>`;
+  s+=hill(90,240,150,30,'#9fb87e',.8)+hill(310,238,160,26,'#8fae7a',.75);
+  s+=`<rect y='225' width='400' height='75' fill='${lg('gd','#c9ad7f','#b3935f')}'/>`;
+  s+=`<line x1='0' y1='225' x2='400' y2='225' stroke='rgba(120,90,50,.4)' stroke-width='2'/>`;
+  s+=tree(58,232,58,'#7a9a5c')+tree(348,232,64,'#7a9a5c');
+  s+=`<g opacity='.5'><rect x='152' y='196' width='96' height='12' rx='3' fill='#6e5a40'/></g>`;
+  s+=person({x:160,y:112,h:130,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#46586e',bottom:'#3d4b60'});
+  s+=person({x:246,y:114,h:126,skin:'#f0c9a2',hair:'#241a12',style:'braid',top:'#ece7d8',bottom:'#7d6a55'});
+  s+=`<ellipse cx='200' cy='196' rx='14' ry='5' fill='rgba(255,255,255,.28)'/>`;
+  return s}},
+'family_1990':{label:'小时候的家庭合影',era:'约1990年代 · 家中客厅',type:'yellowed',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#efe0c2','#e3cfa6')}'/>`;
+  s+=`<rect y='228' width='400' height='72' fill='${lg('gd','#c99a63','#a8764a')}'/>`;
+  for(let i=0;i<5;i++)s+=`<line x1='${i*90+20}' y1='230' x2='${i*90-20}' y2='300' stroke='rgba(120,80,40,.25)' stroke-width='2'/>`;
+  s+=propCalendar(312,38)+propTV(30,100)+propWindow(168,36);
+  s+=`<g><rect x='96' y='196' width='88' height='36' rx='10' fill='#a8543a'/><rect x='96' y='188' width='88' height='18' rx='9' fill='#b85c40'/><rect x='88' y='196' width='16' height='38' rx='8' fill='#a8543a'/><rect x='176' y='196' width='16' height='38' rx='8' fill='#a8543a'/></g>`;
+  s+=person({x:150,y:96,h:142,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#6e7480',bottom:'#4a4a52'});
+  s+=person({x:236,y:100,h:138,skin:'#f0c9a2',hair:'#241a12',style:'bun',top:'#c0392b',bottom:'#5a4a3a'});
+  s+=person({x:192,y:170,h:80,skin:'#f0c9a2',hair:'#3a2c20',style:'child',top:'#d98e32',bottom:'#5a6a8a',shadow:false});
+  return s}},
+'wedding_1970':{label:'老旧泛黄的婚礼照',era:'1973年10月 · 新婚留念',type:'scratched',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#b03a2e','#8e2b21')}'/>`;
+  s+=`<rect y='232' width='400' height='68' fill='${lg('gd','#8a3a2c','#6e2a20')}'/>`;
+  s+=`<g opacity='.12'>${Array.from({length:9},(_,i)=>`<rect x='${i*46}' y='232' width='23' height='68' fill='#000'/>`).join('')}</g>`;
+  s+=propLantern(56,34,1)+propLantern(344,34,1)+propXi(200,66,.9);
+  s+=`<rect x='120' y='214' width='160' height='10' rx='5' fill='#5a3a2a'/>`;
+  s+=person({x:172,y:104,h:128,skin:'#e8b48c',hair:'#1e1712',style:'short',top:'#3d4b60',bottom:'#2f3a4a'});
+  s+=person({x:228,y:106,h:124,skin:'#f0c9a2',hair:'#241a12',style:'braid',top:'#c0392b',bottom:'#8e2b21'});
+  s+=`<g><rect x='196' y='188' width='8' height='26' fill='#3a6a4a'/><circle cx='200' cy='182' r='7' fill='#e8503a'/><circle cx='192' cy='188' r='5' fill='#f2cd88'/><circle cx='208' cy='188' r='5' fill='#f2cd88'/></g>`;
+  s+=`<g opacity='.18'>${Array.from({length:12},(_,i)=>`<circle cx='${30+i*32}' cy='${250+(i%3)*14}' r='2.4' fill='#f6e0a8'/>`).join('')}</g>`;
+  return s}},
+'park_family_1990':{label:'公园里的全家福',era:'约1990年代 · 春游合影',type:'blurry',draw(){
+  let s=sky('#a8cfe5','#f0ead0')+cloud(80,52,1)+cloud(300,42,.8)+cloud(210,80,.6);
+  s+=`<rect y='208' width='400' height='92' fill='${lg('gd','#93b56e','#7aa35c')}'/>`;
+  s+=hill(60,212,180,20,'#7aa85c',.6)+hill(340,214,200,22,'#6a9a54',.5);
+  s+=tree(30,214,66,'#5d8a4a')+tree(372,216,72,'#5d8a4a')+tree(318,212,50,'#6a9a54');
+  s+=`<g><rect x='150' y='228' width='100' height='9' rx='4' fill='#b8935e'/><rect x='158' y='237' width='8' height='26' fill='#96754a'/><rect x='234' y='237' width='8' height='26' fill='#96754a'/></g>`;
+  s+=person({x:84,y:118,h:126,skin:'#d9a173',hair:'#8f8a82',style:'bald',top:'#8a8f95',bottom:'#5a5f66'});
+  s+=person({x:146,y:124,h:118,skin:'#e8b48c',hair:'#c9c2b8',style:'bun',top:'#8a6a4a',bottom:'#6a5a48'});
+  s+=person({x:212,y:114,h:130,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#3d5a72',bottom:'#4a4a52'});
+  s+=person({x:270,y:120,h:124,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#d4758a',bottom:'#8a6a4a'});
+  s+=person({x:326,y:172,h:74,skin:'#f0c9a2',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#4a7a5a',shadow:false});
+  return s}},
+/* ---- 相册：宝宝成长 growth ---- */
+'g1_crib':{label:'摇篮里的小宝贝',era:'出生那年',type:'yellowed',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#f3e2c4','#e8cfa8')}'/>`;
+  s+=`<rect y='238' width='400' height='62' fill='${lg('gd','#c9a06a','#a87d4e')}'/>`;
+  s+=`<g><path d='M 300,36 l 46,86 -92,0 z' fill='${lg('win','#fff3d8','#ffe9b8')}' opacity='.8'/></g>`;
+  s+=`<g>${[86,126,166].map(x=>`<circle cx='${x}' cy='54' r='3' fill='#e8b04b'/>`).join('')}<line x1='100' y1='40' x2='100' y2='66' stroke='#b8935e' stroke-width='2'/><line x1='140' y1='40' x2='140' y2='66' stroke='#b8935e' stroke-width='2'/><line x1='180' y1='40' x2='180' y2='66' stroke='#b8935e' stroke-width='2'/><path d='M 86,54 q 20,-30 40,0 q 20,26 40,0' stroke='#d4758a' stroke-width='2' fill='none' opacity='.7'/></g>`;
+  s+=`<g><ellipse cx='200' cy='226' rx='92' ry='30' fill='#a8794e'/><ellipse cx='200' cy='218' rx='92' ry='28' fill='#c99a63'/><ellipse cx='200' cy='216' rx='76' ry='22' fill='#fdf3e3'/><g><rect x='96' y='196' width='6' height='40' rx='3' fill='#8a5f3a'/><rect x='298' y='196' width='6' height='40' rx='3' fill='#8a5f3a'/></g><rect x='92' y='236' width='10' height='20' rx='4' fill='#8a5f3a'/><rect x='298' y='236' width='10' height='20' rx='4' fill='#8a5f3a'/></g>`;
+  s+=`<g><ellipse cx='200' cy='206' rx='30' ry='17' fill='#f6d7c8'/><circle cx='200' cy='196' r='11' fill='#f5cbb0'/><path d='M 191,190 q 9,-7 18,0 z' fill='#3a2c20'/><ellipse cx='200' cy='202' rx='3' ry='2' fill='rgba(230,150,120,.5)'/></g>`;
+  s+=`<g><circle cx='106' cy='252' r='10' fill='#b8935e'/><circle cx='99' cy='246' r='4' fill='#b8935e'/><circle cx='113' cy='246' r='4' fill='#b8935e'/><circle cx='106' cy='250' r='2.4' fill='#3a2c20'/><circle cx='110' cy='254' r='2.4' fill='#3a2c20'/></g>`;
+  return s}},
+'g2_walk':{label:'第一次学走路',era:'一岁那年',type:'yellowed',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#f3e2c4','#e8cfa8')}'/>`;
+  s+=`<rect y='240' width='400' height='60' fill='${lg('gd','#c9a06a','#a87d4e')}'/>`;
+  s+=propWindow(280,44);
+  s+=`<g><rect x='36' y='196' width='110' height='20' rx='9' fill='#4a7a5a'/><rect x='36' y='184' width='110' height='20' rx='9' fill='#5a8a6a'/><rect x='26' y='184' width='18' height='44' rx='8' fill='#4a7a5a'/><rect x='138' y='184' width='18' height='44' rx='8' fill='#4a7a5a'/></g>`;
+  s+=person({x:150,y:100,h:136,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#c96f6f',bottom:'#8a6a4a',pose:'holdR'});
+  s+=person({x:216,y:176,h:76,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#5a9ad4',bottom:'#e8b04b',pose:'holdL',shadow:false});
+  s+=`<circle cx='184' cy='198' r='4' fill='#f0c9a2'/>`;
+  s+=propBalloon(320,120,'#e8503a')+`<line x1='320' y1='134' x2='320' y2='205' stroke='rgba(255,255,255,.5)' stroke-width='1'/>`;
+  return s}},
+'g3_kindergarten':{label:'第一天上幼儿园',era:'三岁那年',type:'scratched',draw(){
+  let s=sky('#a8cfe5','#e8f2d8');
+  s+=`<g fill='none' stroke-width='5' opacity='.75'><path d='M 60,120 a 80,80 0 0 1 160,0' stroke='#e8503a' opacity='.35'/><path d='M 75,120 a 65,65 0 0 1 130,0' stroke='#f2cd88' opacity='.5'/><path d='M 90,120 a 50,50 0 0 1 100,0' stroke='#5abf9f' opacity='.6'/></g>`;
+  s+=sun(330,60,17,'rgba(242,205,136,.85)','rgba(242,205,136,0)');
+  s+=`<rect y='222' width='400' height='78' fill='${lg('gd','#93b56e','#7aa35c')}'/>`;
+  s+=`<g><path d='M 268,222 l 44,-58 q 6,-8 14,-3 l 26,20 q 8,5 2,13 l -42,52 z' fill='#f2cd88'/><rect x='266' y='188' width='10' height='38' rx='4' fill='#d4a24e' transform='rotate(18 271 207)'/><circle cx='252' cy='222' r='5' fill='#e8503a'/><circle cx='228' cy='222' r='5' fill='#5abf9f'/></g>`;
+  s+=person({x:150,y:128,h:104,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#3d5a72',pose:'wave'});
+  s+=`<g transform='rotate(6 150 196)'><rect x='118' y='186' width='22' height='26' rx='6' fill='#e8503a'/><line x1='118' y1='196' x2='140' y2='196' stroke='#f2cd88' stroke-width='2'/></g>`;
+  s+=propBalloon(210,140,'#5abf9f');
+  return s}},
+'g4_birthday':{label:'四岁的生日蛋糕',era:'四岁生日',type:'yellowed',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#f0d8b8','#e8cfa8')}'/>`;
+  s+=`<g>${Array.from({length:10},(_,i)=>{const x=20+i*40,c=['#e8503a','#f2cd88','#5abf9f','#d4758a'][i%4];return `<path d='M ${x},24 l 14,7 -14,7 -14,-7 z' fill='${c}' opacity='.85'/>`}).join('')}<line x1='0' y1='31' x2='400' y2='31' stroke='rgba(255,255,255,.6)' stroke-width='1.5'/></g>`;
+  s+=`<rect y='240' width='400' height='60' fill='${lg('gd','#c9a06a','#a87d4e')}'/>`;
+  s+=propTable(200,212,230);
+  s+=person({x:60,y:128,h:126,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#3d5a72',bottom:'#4a4a52',seated:true});
+  s+=person({x:340,y:132,h:120,skin:'#f0c9a2',hair:'#241a12',style:'bun',top:'#c96f6f',bottom:'#8a6a4a',seated:true});
+  s+=propCake(200,212,4);
+  s+=person({x:200,y:150,h:92,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#d4758a',bottom:'#e8b04b',pose:'clap',shadow:false});
+  return s}},
+/* ---- 相册：一家人的旅行 travel ---- */
+'t1_depart':{label:'出发的那天早上',era:'旅途第一天',type:'yellowed',draw(){
+  let s=sky('#c4d8e2','#e8e4d8');
+  s+=`<g opacity='.35'>${[40,110,180,250,320].map(x=>`<rect x='${x}' y='80' width='44' height='130' rx='3' fill='#8fa4b5'/>`).join('')}</g>`;
+  s+=`<rect y='238' width='400' height='62' fill='${lg('gd','#b8bcc4','#9aa0aa')}'/>`;
+  s+=`<line y1='250' x2='0' x2='400' y2='250' stroke='rgba(255,255,255,.35)' stroke-width='2' stroke-dasharray='14 10'/>`;
+  s+=propTrain(96,166);
+  s+=propSuitcase(52,196);
+  s+=person({x:300,y:118,h:130,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#4a7a5a',bottom:'#5a6a8a',pose:'holdR'});
+  s+=person({x:352,y:122,h:124,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#d4758a',bottom:'#8a6a4a',pose:'holdL'});
+  s+=person({x:326,y:186,h:66,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#3d5a72',shadow:false});
+  return s}},
+'t2_sea':{label:'在洱海边',era:'旅途第二天',type:'scratched',draw(){
+  let s=sky('#8ec6e8','#e6f2f6');
+  s+=cloud(90,60,1)+cloud(310,46,.8);
+  s+=`<path d='M 0,172 q 60,-30 130,-6 q 70,24 150,-4 q 60,-20 120,-8 l 0,-40 l -400,0 z' fill='#7fb3c8' opacity='.7'/>`;
+  s+=hill(70,176,180,42,'#6a9a9a',.75)+hill(330,174,200,50,'#5a8a8a',.6);
+  s+=`<rect y='170' width='400' height='130' fill='${lg('sea','#6fb5cf','#8ecbe0')}'/>`;
+  s+=`<g stroke='rgba(255,255,255,.5)' stroke-width='2' fill='none'>${[[40,205],[120,225],[220,208],[310,232],[370,206]].map(p=>`<path d='M ${p[0]-16},${p[1]} q 8,-5 16,0 q 8,5 16,0'/>`).join('')}</g>`;
+  s+=`<path d='M 0,300 q 100,-34 200,-16 q 110,20 200,4 l 0,12 l -400,0 z' fill='#d8c9a0'/>`;
+  s+=person({x:150,y:168,h:112,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#4a7a8a',bottom:'#3d4b5a'});
+  s+=person({x:216,y:172,h:106,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#f2cd88',bottom:'#7a6a8a',pose:'wave'});
+  s+=person({x:183,y:226,h:56,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8503a',bottom:'#3d5a72',shadow:false});
+  return s}},
+'t3_peak':{label:'一起爬上山顶',era:'旅途第三天',type:'yellowed',draw(){
+  let s=sky('#7ab8e8','#dceaf0');
+  s+=cloud(320,52,.8)+cloud(80,70,.6);
+  s+=hill(120,300,340,120,'#6a9a72',.9)+hill(300,300,300,100,'#5a8a6a',.8);
+  s+=`<path d='M 100,300 q 30,-90 60,-104 q 20,18 44,104 z' fill='#e8e4d8'/>`;
+  s+=hill(360,300,260,90,'#7aa882',.7);
+  s+=`<rect y='232' width='400' height='68' fill='${lg('gd','#8aa86a','#6a9a5c')}'/>`;
+  s+=`<g><line x1='344' y1='60' x2='344' y2='232' stroke='#8a5f3a' stroke-width='3'/>${['#e8503a','#f2cd88','#5abf9f','#d4758a','#4a90d4'].map((c,i)=>`<path d='M 344,${76+i*26} l 26,13 -26,0 z' fill='${c}' opacity='.85'/>`).join('')}</g>`;
+  s+=person({x:150,y:142,h:122,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#e8503a',bottom:'#4a4a52',pose:'wave'});
+  s+=person({x:232,y:146,h:116,skin:'#f0c9a2',hair:'#241a12',style:'bun',top:'#5abf9f',bottom:'#8a6a4a'});
+  s+=person({x:190,y:204,h:60,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#f2cd88',bottom:'#3d5a72',shadow:false});
+  return s}},
+'t4_sunset':{label:'等一场日落',era:'旅途第四天',type:'scratched',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('sunset','#e86f4a','#f5a35c')}'/>`;
+  s+=`<rect width='400' height='200' fill='${lg('sunset2','#f5a35c','#ffd9a0')}'/>`;
+  s+=`<path d='M 148,190 a 52,52 0 0 1 104,0 z' fill='#f6dfa8'/>`;
+  s+=`<g stroke='rgba(255,240,200,.75)' stroke-width='2.4' fill='none' stroke-linecap='round'><path d='M 200,88 q -14,10 -26,8' /><path d='M 240,72 q -10,10 -22,10'/><path d='M 158,72 q -10,10 -22,10'/></g>`;
+  s+=`<rect y='190' width='400' height='110' fill='${lg('sea2','#5a3a4a','#3a2530')}'/>`;
+  s+=`<path d='M 170,190 l 14,0 l 6,110 l -26,0 z' fill='rgba(255,214,150,.5)'/><path d='M 194,190 l 8,0 l 4,110 l -16,0 z' fill='rgba(255,214,150,.35)'/>`;
+  s+=person({x:170,y:130,h:110,skin:'#3a2520',top:'#3a2530',silhouette:true});
+  s+=person({x:230,y:134,h:104,skin:'#3a2520',top:'#4a2f38',silhouette:true});
+  s+=person({x:200,y:188,h:54,skin:'#3a2520',top:'#553340',silhouette:true,shadow:false});
+  return s}},
+'t5_camp':{label:'夜晚的篝火晚会',era:'旅途最后一晚',type:'blackwhite',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('night','#141b33','#232f52')}'/>`;
+  s+=`<path d='M 280,60 a 26,26 0 1 0 20,42 a 20,20 0 1 1 -20,-42 z' fill='#f5ecc8' opacity='.9'/>`;
+  s+=`<g>${Array.from({length:16},(_,i)=>star(14+((i*53)%372),16+((i*97)%130),i%3?1:1.6,.35+(i%5)*.14)).join('')}</g>`;
+  s+=`<rect y='234' width='400' height='66' fill='${lg('gn','#3a4a3a','#2c3a30')}'/>`;
+  s+=fireGlow(200,196);
+  s+=`<g><g stroke='#5a4030' stroke-width='6' stroke-linecap='round'><line x1='168' y1='232' x2='232' y2='204'/><line x1='232' y1='232' x2='168' y2='204'/></g>`;
+  s+=`<path d='M 200,214 q -20,6 -12,26 l 24,0 q 8,-20 -12,-26 z' fill='${lg('fl','#ff9a3a','#e8503a')}'/>`;
+  s+=`<path d='M 200,208 q -11,4 -7,16 l 14,0 q 4,-12 -7,-16 z' fill='${lg('fl2','#ffe08a','#ff9a3a')}'/>`;
+  s+=`<ellipse cx='200' cy='234' rx='34' ry='7' fill='#55443a'/>${[0,1,2,3,4,5].map(i=>`<ellipse cx='${170+i*12}' cy='${236}' rx='6' ry='4' fill='${i%2?'#666':'#555'}'/>`).join('')}</g>`;
+  s+=person({x:118,y:150,h:104,skin:'#2c2230',top:'#44324a',silhouette:true});
+  s+=person({x:282,y:152,h:100,skin:'#2c2230',top:'#4a3038',silhouette:true});
+  s+=person({x:200,y:112,h:96,skin:'#302636',top:'#503545',silhouette:true});
+  return s}},
+/* ---- 相册：婚礼纪念 wedding ---- */
+'w1_pickup':{label:'出发去接你',era:'婚礼上午',type:'yellowed',draw(){
+  let s=sky('#b8d4e2','#e8e8dc');
+  s+=`<g opacity='.3'>${[10,90,170,250,330].map(x=>`<rect x='${x}' y='70' width='60' height='160' rx='3' fill='#8fa4b5'/>`).join('')}<g opacity='.4'>${[26,106,186,266,346].map(x=>`<rect x='${x}' y='84' width='14' height='16' fill='#5a7080'/><rect x='${x+30}' y='84' width='14' height='16' fill='#5a7080'/>`).join('')}</g></g>`;
+  s+=`<rect y='236' width='400' height='64' fill='${lg('gd','#b0a890','#958d7a')}'/>`;
+  s+=`<g><rect x='40' y='188' width='210' height='52' rx='16' fill='#fdf3e3'/><rect x='40' y='196' width='210' height='30' rx='15' fill='#f2cd88'/><path d='M 250,214 a 14,14 0 0 1 14,14 l 0,12 -14,0 z' fill='#fdf3e3'/><rect x='52' y='204' width='52' height='20' rx='5' fill='#7aa0b8'/><rect x='116' y='204' width='52' height='20' rx='5' fill='#7aa0b8'/><rect x='180' y='204' width='52' height='20' rx='5' fill='#7aa0b8'/><circle cx='74' cy='244' r='13' fill='#2c2c2c'/><circle cx='200' cy='244' r='13' fill='#2c2c2c'/><circle cx='74' cy='244' r='6' fill='#d8d8d8'/><circle cx='200' cy='244' r='6' fill='#d8d8d8'/><circle cx='102' cy='186' r='11' fill='#e8503a'/><circle cx='90' cy='180' r='8' fill='#f2cd88'/><circle cx='113' cy='180' r='8' fill='#d4758a'/><path d='M 145,206 l 60,0 -60,10 z' fill='#e8503a' opacity='.8'/></g>`;
+  s+=person({x:316,y:126,h:128,skin:'#e8b48c',hair:'#1e1712',style:'short',top:'#2c3a5a',bottom:'#3d4b60'});
+  s+=`<circle cx='300' cy='166' r='5' fill='#e8503a'/>`;
+  s+=`<g opacity='.8'>${[[150,120],[190,90],[240,110],[270,80],[130,70]].map(p=>`<ellipse cx='${p[0]}' cy='${p[1]}' rx='4' ry='2.4' fill='${p[0]%3?'#f6d7c8':'#f2cd88'}' transform='rotate(${p[0]%50} ${p[0]} ${p[1]})'/>`).join('')}</g>`;
+  return s}},
+'w2_ceremony':{label:'说“我愿意”',era:'婚礼仪式',type:'scratched',draw(){
+  let s=sky('#e8d8b8','#f0e4cc');
+  s+=`<g><path d='M 120,210 a 80,80 0 0 1 160,0' stroke='none'/><path d='M 120,206 a 80,74 0 0 1 160,0' fill='none' stroke='#5d8a4a' stroke-width='12' opacity='.85'/><g>${Array.from({length:13},(_,i)=>`<circle cx='${120+i*13.3}' cy='${206-Math.sin(Math.PI*i/12)*74}' r='6' fill='${['#e8503a','#f2cd88','#d4758a','#fff'][i%4]}' opacity='.95'/>`).join('')}</g></g>`;
+  s+=`<rect y='238' width='400' height='62' fill='${lg('gd','#d8b090','#c9a06a')}'/>`;
+  s+=`<rect x='140' y='238' width='120' height='62' fill='${lg('carpet','#fdf3e3','#e8d0b0')}'/>`;
+  s+=`<g opacity='.5'>${[[0,40],[100,20],[300,26],[380,44]].map(p=>`<circle cx='${p[0]+10}' cy='${p[1]}' r='16' fill='#f2cd88'/>`).join('')}</g>`;
+  s+=`<g opacity='.28'><line x1='60' y1='30' x2='340' y2='44' stroke='rgba(255,255,255,.8)' stroke-width='2'/>${Array.from({length:8},(_,i)=>`<circle cx='${60+i*40}' cy='${32+i*1.8}' r='4' fill='#ffe9a8'/>`).join('')}</g>`;
+  s+=person({x:186,y:118,h:128,skin:'#e8b48c',hair:'#1e1712',style:'short',top:'#2c3a5a',bottom:'#3d4b60'});
+  s+=`<g><ellipse cx='254' cy='246' rx='27' ry='44' fill='#fdf6ea'/><rect x='240' y='126' width='28' height='52' rx='14' fill='#fdf6ea'/><circle cx='254' cy='116' r='13.5' fill='#f5cbb0'/><path d='M 241,110 q 13,-9 26,0 z' fill='#2c1a14'/><rect x='238' y='104' width='32' height='52' rx='15' fill='rgba(255,255,255,.28)'/><ellipse cx='254' cy='252' rx='36' ry='18' fill='#fff'/></g>`;
+  s+=`<g><rect x='270' y='166' width='10' height='22' rx='4' fill='#e8503a'/><circle cx='272' cy='190' r='8' fill='#f2cd88'/><circle cx='262' cy='198' r='7' fill='#e8503a'/><circle cx='282' cy='198' r='7' fill='#d4758a'/></g>`;
+  s+=`<g opacity='.55'><line x1='226' y1='150' x2='246' y2='176' stroke='#f0c9a2' stroke-width='3' stroke-linecap='round'/></g>`;
+  return s}},
+'w3_tea':{label:'改口敬的这杯茶',era:'婚礼敬茶',type:'yellowed',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#b85c40','#9a4836')}'/>`;
+  s+=propXi(200,58,.8)+propLantern(52,28,.9)+propLantern(348,28,.9);
+  s+=`<rect y='234' width='400' height='66' fill='${lg('gd','#8a4a34','#743a28')}'/>`;
+  s+=propTable(210,196,240);
+  s+=`<g><ellipse cx='170' cy='196' rx='17' ry='5.5' fill='#fdf3e3'/><rect x='161' y='180' width='18' height='17' rx='4' fill='#f2cd88'/><path d='M 170,176 q -3,-8 3,-10 M 170,174 q 4,-8 -2,-12' stroke='rgba(255,255,255,.6)' stroke-width='2' fill='none'/></g>`;
+  s+=person({x:110,y:126,h:112,skin:'#d9a173',hair:'#8f8a82',style:'bald',top:'#6a5a48',bottom:'#5a4a3a',seated:true});
+  s+=person({x:158,y:130,h:106,skin:'#e8b48c',hair:'#c9c2b8',style:'bun',top:'#8a6a4a',bottom:'#6a5a48',seated:true});
+  s+=person({x:266,y:112,h:124,skin:'#e8b48c',hair:'#1e1712',style:'short',top:'#2c3a5a',bottom:'#3d4b60',pose:'holdR'});
+  s+=`<g><ellipse cx='312' cy='240' rx='24' ry='40' fill='#c0392b'/><rect x='300' y='122' width='24' height='54' rx='12' fill='#c0392b'/><circle cx='312' cy='112' r='12.5' fill='#f5cbb0'/><path d='M 300,106 q 12,-9 24,0 z' fill='#241a12'/></g>`;
+  s+=`<circle cx='252' cy='172' r='4' fill='#f5cbb0'/>`;
+  return s}},
+'w4_group':{label:'两家人变成一家人',era:'婚礼大合影',type:'scratched',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#5d8a4a','#4a7a5a')}'/>`;
+  s+=`<g opacity='.25'>${Array.from({length:16},(_,i)=>`<circle cx='${(i*67)%400}' cy='${(i*89)%290}' r='${8+(i%3)*6}' fill='#f2cd88'/>`).join('')}</g>`;
+  s+=`<g>${Array.from({length:9},(_,i)=>{const x=18+i*44,c=['#e8503a','#f2cd88','#5abf9f','#d4758a','#4a90d4'][i%5];return `<path d='M ${x},18 l 13,7 -13,7 -13,-7 z' fill='${c}' opacity='.9'/>`}).join('')}<path d='M 0,25 l 400,10' stroke='rgba(255,255,255,.4)' stroke-width='2'/></g>`;
+  s+=`<rect y='242' width='400' height='58' fill='${lg('gd','#c99a63','#a8764a')}'/>`;
+  s+=person({x:64,y:126,h:120,skin:'#d9a173',hair:'#8f8a82',style:'bald',top:'#6e7480',bottom:'#555a60'});
+  s+=person({x:118,y:130,h:114,skin:'#e8b48c',hair:'#c9c2b8',style:'bun',top:'#8a6a4a',bottom:'#6a5a48'});
+  s+=person({x:182,y:118,h:128,skin:'#e8b48c',hair:'#1e1712',style:'short',top:'#2c3a5a',bottom:'#3d4b60'});
+  s+=`<g><ellipse cx='252' cy='248' rx='26' ry='42' fill='#fdf6ea'/><rect x='238' y='126' width='28' height='52' rx='14' fill='#fdf6ea'/><circle cx='252' cy='116' r='13' fill='#f5cbb0'/><path d='M 239,110 q 13,-9 26,0 z' fill='#241a12'/><rect x='236' y='104' width='32' height='54' rx='16' fill='rgba(255,255,255,.26)'/></g>`;
+  s+=person({x:312,y:124,h:122,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#d4758a',bottom:'#8a6a4a'});
+  s+=person({x:352,y:182,h:62,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#4a7a5a',shadow:false});
+  s+=person({x:26,y:182,h:66,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#5abf9f',bottom:'#3d5a72',shadow:false});
+  return s}},
+/* ---- 相册：三代同堂家庭时光 reunion ---- */
+'r1_dinner':{label:'一桌年夜饭',era:'除夕那天',type:'yellowed',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#a84838','#8e3a2e')}'/>`;
+  s+=propLantern(48,26,.95)+propLantern(352,26,.95);
+  s+=`<g transform='translate(200,58)'><rect x='-22' y='-22' width='44' height='44' rx='4' fill='#c0392b' transform='rotate(45)'/><text y='9' font-size='26' text-anchor='middle' fill='#f6e0a8' font-family='serif' font-weight='bold'>福</text></g>`;
+  s+=`<rect y='250' width='400' height='50' fill='${lg('gd','#7a4030','#5a3024')}'/>`;
+  s+=`<ellipse cx='200' cy='236' rx='150' ry='46' fill='${lg('cloth','#d9534f','#a83a38')}'/><ellipse cx='200' cy='230' rx='116' ry='34' fill='#fdf3e3'/>`;
+  s+=`<g>${[[160,222,'#e8b04b'],[200,216,'#e8503a'],[240,222,'#7aa85c'],[180,236,'#f2cd88'],[224,234,'#d4758a'],[200,242,'#5abf9f']].map(d=>`<ellipse cx='${d[0]}' cy='${d[1]}' rx='13' ry='8' fill='#fff' opacity='.9'/><ellipse cx='${d[0]}' cy='${d[1]-3}' rx='9' ry='5' fill='${d[2]}'/>`).join('')}</g>`;
+  s+=person({x:78,y:150,h:112,skin:'#d9a173',hair:'#8f8a82',style:'bald',top:'#6e7480',bottom:'#555a60',seated:true,shadow:false});
+  s+=person({x:140,y:154,h:106,skin:'#e8b48c',hair:'#c9c2b8',style:'bun',top:'#8a6a4a',bottom:'#6a5a48',seated:true,shadow:false});
+  s+=person({x:200,y:146,h:116,skin:'#f0c9a2',hair:'#2c1a14',style:'long',top:'#c0392b',bottom:'#8e2b21',seated:true,shadow:false});
+  s+=person({x:262,y:150,h:112,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#3d5a72',bottom:'#4a4a52',seated:true,shadow:false});
+  s+=person({x:324,y:156,h:104,skin:'#f5cbb0',hair:'#241a12',style:'bun',top:'#d4758a',bottom:'#8a6a4a',seated:true,shadow:false});
+  return s}},
+'r2_dumpling':{label:'全员包饺子',era:'大年三十下午',type:'scratched',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#f0d8b8','#e4c8a0')}'/>`;
+  s+=propWindow(300,36);
+  s+=`<rect y='236' width='400' height='64' fill='${lg('gd','#c9a06a','#a87d4e')}'/>`;
+  s+=propTable(200,190,270);
+  s+=`<g><rect x='70' y='180' width='260' height='10' rx='4' fill='#e8d8b8'/><rect x='96' y='168' width='30' height='12' rx='6' fill='#fdf3e3'/><rect x='150' y='164' width='30' height='13' rx='6' fill='#fdf3e3'/><rect x='206' y='168' width='30' height='12' rx='6' fill='#fdf3e3'/><rect x='258' y='164' width='30' height='13' rx='6' fill='#fdf3e3'/><ellipse cx='126' cy='172' rx='16' ry='6' fill='#f5e8d8'/><rect x='296' y='160' width='42' height='7' rx='3.5' fill='#b8935e'/></g>`;
+  s+=`<path d='M 336,158 q 4,-14 16,-16 M 320,152 q 2,-10 10,-14' stroke='rgba(255,255,255,.7)' stroke-width='2.4' fill='none' stroke-linecap='round'/>`;
+  s+=person({x:120,y:118,h:118,skin:'#d9a173',hair:'#c9c2b8',style:'bun',top:'#8a6a4a',bottom:'#6a5a48',seated:true,pose:'holdR',shadow:false});
+  s+=person({x:210,y:122,h:114,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#c96f6f',bottom:'#8a6a4a',seated:true,pose:'holdL',shadow:false});
+  s+=person({x:290,y:168,h:66,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#5abf9f',seated:true,shadow:false});
+  return s}},
+'r3_fu':{label:'三代同框全家福',era:'正月初一',type:'blackwhite',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#e8d8ba','#d8c8a8')}'/>`;
+  s+=`<g><rect x='52' y='52' width='26' height='96' fill='#fdf3e3' stroke='#a9885f' stroke-width='3'/><rect x='58' y='58' width='14' height='60' fill='#c0392b' opacity='.25'/><rect x='322' y='52' width='26' height='96' fill='#fdf3e3' stroke='#a9885f' stroke-width='3'/><rect x='328' y='58' width='14' height='60' fill='#4a7a5a' opacity='.3'/></g>`;
+  s+=`<rect y='238' width='400' height='62' fill='${lg('gd','#c9a06a','#a8764a')}'/>`;
+  s+=`<g><rect x='122' y='216' width='46' height='10' rx='3' fill='#8a5f3a'/><rect x='130' y='226' width='7' height='18' fill='#6e4a2c'/><rect x='154' y='226' width='7' height='18' fill='#6e4a2c'/><rect x='212' y='216' width='46' height='10' rx='3' fill='#8a5f3a'/><rect x='220' y='226' width='7' height='18' fill='#6e4a2c'/><rect x='244' y='226' width='7' height='18' fill='#6e4a2c'/></g>`;
+  s+=person({x:145,y:160,h:60,skin:'#d9a173',hair:'#c9c2b8',style:'bald',top:'#6a5a48',bottom:'#555a60',seated:true,shadow:false});
+  s+=person({x:235,y:162,h:58,skin:'#e8b48c',hair:'#c9c2b8',style:'bun',top:'#8a6a4a',bottom:'#6a5a48',seated:true,shadow:false});
+  s+=person({x:60,y:130,h:112,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#3d5a72',bottom:'#4a4a52'});
+  s+=person({x:340,y:134,h:108,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#c0392b',bottom:'#8a6a4a'});
+  s+=person({x:110,y:198,h:74,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#4a7a5a',shadow:false});
+  s+=person({x:290,y:200,h:70,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#5abf9f',bottom:'#3d5a72',shadow:false});
+  return s}},
+'r4_walk':{label:'饭后的公园散步',era:'初一下午',type:'yellowed',draw(){
+  let s=sky('#b8d0e2','#f0e8d4');
+  s+=sun(340,54,15,'rgba(242,205,136,.8)','rgba(242,205,136,0)');
+  s+=cloud(90,52,.8);
+  s+=`<rect y='222' width='400' height='78' fill='${lg('gd','#a8b070','#8a9a5a')}'/>`;
+  s+=tree(46,226,72,'#d98a3a')+tree(356,226,80,'#c97a3a');
+  s+=`<g>${Array.from({length:8},(_,i)=>`<path d='M ${40+i*44},${226+(i%2)*8} q 3,-6 1,-10' stroke='#e8a04b' stroke-width='1.6' fill='none' opacity='.7'/>`).join('')}</g>`;
+  s+=`<path d='M -20,300 q 120,-40 220,-14 q 110,26 240,-6 l 0,20 l -460,0 z' fill='#d8c9a0' opacity='.8'/>`;
+  s+=person({x:88,y:132,h:118,skin:'#d9a173',hair:'#c9c2b8',style:'bald',top:'#6a5a48',bottom:'#555a60',pose:'stand'});
+  s+=person({x:168,y:128,h:124,skin:'#e8b48c',hair:'#2b2118',style:'short',top:'#8a4a3a',bottom:'#4a4a52',pose:'holdR'});
+  s+=person({x:230,y:132,h:118,skin:'#f0c9a2',hair:'#241a12',style:'long',top:'#c96f6f',bottom:'#8a6a4a',pose:'holdL'});
+  s+=person({x:284,y:190,h:64,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#4a7a5a',shadow:false});
+  s+=`<g><ellipse cx='330' cy='168' rx='6' ry='3' fill='#e8a04b' transform='rotate(-24 330 168)'/><path d='M 330,150 q 4,-6 10,-7 M 330,150 q -4,-6 -9,-8' stroke='#d98a3a' stroke-width='1.6' fill='none'/></g>`;
+  s+=`<g opacity='.6'>${[[150,80],[210,64],[280,90]].map(p=>`<path d='M ${p[0]},${p[1]} q 4,10 2,18 q -2,6 2,10' stroke='#d98a3a' stroke-width='1.6' fill='none'/>`).join('')}</g>`;
+  return s}},
+'r5_album':{label:'台灯下翻旧相册',era:'初二晚上',type:'blackwhite',draw(){
+  let s=`<rect width='400' height='300' fill='${lg('wall','#3a2c24','#2c2018')}'/>`;
+  s+=`<g><rect x='312' y='44' width='60' height='42' rx='4' fill='#1d2a3a'/><rect x='318' y='50' width='48' height='30' fill='#233a52'/><circle cx='342' cy='44' r='16' fill='rgba(246,217,160,.14)'/></g>`;
+  s+=`<rect y='238' width='400' height='62' fill='${lg('gd','#5a4434','#4a3628')}'/>`;
+  s+=`<g><path d='M 76,58 l 42,86 -84,0 z' fill='${lg('lampg','rgba(246,217,160,.28)','rgba(246,217,160,0)')}'/></g>`;
+  s+=`<g><path d='M 60,58 q 30,-22 60,0 l -6,10 q -24,-16 -48,0 z' fill='#d4a24e'/><rect x='68' y='66' width='44' height='8' rx='4' fill='#b8935e'/><line x1='90' y1='74' x2='90' y2='98' stroke='#8a5f3a' stroke-width='4'/><circle cx='90' cy='104' r='9' fill='#6e4a2c'/></g>`;
+  s+=`<g><rect x='128' y='176' width='180' height='52' rx='16' fill='#7a5a40'/><rect x='136' y='168' width='180' height='52' rx='16' fill='#8a654a'/><rect x='150' y='174' width='72' height='40' rx='4' fill='#fdf3e3'/><rect x='232' y='174' width='72' height='40' rx='4' fill='#f5e8d0'/><rect x='156' y='182' width='26' height='18' fill='#c9a06a'/><rect x='192' y='184' width='22' height='16' fill='#a8b5c4'/><rect x='240' y='182' width='26' height='18' fill='#c9a06a'/><rect x='274' y='186' width='22' height='14' fill='#8a9a7a'/><line x1='222' y1='168' x2='222' y2='220' stroke='#6e4a2c' stroke-width='4'/></g>`;
+  s+=person({x:78,y:126,h:106,skin:'#d9a173',hair:'#c9c2b8',style:'bald',top:'#6a5a48',bottom:'#555a60',seated:true,shadow:false});
+  s+=person({x:128,y:170,h:64,skin:'#f5cbb0',hair:'#3a2c20',style:'child',top:'#e8b04b',bottom:'#4a7a5a',seated:true,shadow:false});
+  s+=`<g><rect x='300' y='210' width='44' height='10' rx='4' fill='#8a5f3a'/><rect x='306' y='220' width='6' height='18' fill='#6e4a2c'/><rect x='332' y='220' width='6' height='18' fill='#6e4a2c'/><ellipse cx='316' cy='206' rx='10' ry='5' fill='#fdf3e3'/><path d='M 316,200 q -2,-8 2,-11 M 314,201 q 3,-7 -1,-12' stroke='rgba(255,255,255,.5)' stroke-width='1.8' fill='none'/></g>`;
+  return s}}
+};
+
+/* ---------- 旧照损伤层：划痕 / 霉斑 / 噪点 / 暗角 ---------- */
+function damageLayer(type,seed){
+  const R=mulberry32(seed);let s='';
+  s+=`<rect width='400' height='300' fill='${rg('vg','rgba(60,40,20,0)','rgba(50,32,14,.5)')}'/>`;
+  const n=type==='scratched'?8:(type==='blackwhite'?3:5);
+  for(let i=0;i<n;i++){
+    const x0=20+R()*360,y0=R()*40-10,x1=x0+(R()*90-45),w=(.5+R()*1).toFixed(2),op=(.3+R()*.5).toFixed(2);
+    s+=`<path d='M ${x0.toFixed(1)},${y0.toFixed(1)} L ${x1.toFixed(1)},${(300+R()*20).toFixed(1)}' stroke='rgba(255,250,238,${op})' stroke-width='${w}' fill='none'/>`;
+  }
+  if(type==='scratched'){
+    s+=`<path d='M 60,-6 L 74,150 L 66,306' stroke='rgba(255,252,240,.65)' stroke-width='1.4' fill='none'/>`;
+    s+=`<path d='M 290,-10 L 302,120' stroke='rgba(255,252,240,.5)' stroke-width='1.8' fill='none'/>`;
+  }
+  const spots=type==='yellowed'?4:2;
+  for(let i=0;i<spots;i++){
+    const x=R()*360+20,y=R()*260+20,rx=10+R()*22;
+    s+=`<ellipse cx='${x.toFixed(0)}' cy='${y.toFixed(0)}' rx='${rx.toFixed(0)}' ry='${(rx*.45).toFixed(0)}' fill='rgba(140,100,50,${(.14+R()*.12).toFixed(2)})'/>`;
+  }
+  s+=`<g opacity='.07'>${Array.from({length:9},(_,i)=>`<line x1='0' y1='${i*34+8}' x2='400' y2='${i*34+8}' stroke='rgba(30,20,10,.9)' stroke-width='1'/>`).join('')}</g>`;
+  const noiseId=gid('noise');
+  _DB.push(`<filter id='${noiseId}'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter>`);
+  s+=`<rect width='400' height='300' filter='url(#${noiseId})' opacity='.13' style='mix-blend-mode:overlay'/>`;
+  return s;
+}
+/* ---------- 统一照片渲染器 ---------- */
+const REAL_RESTORE_PHOTOS={
+  couple_1980:{"oldSize":[1199,1312],"old":"assets/photos/v1/restore/couple_1980-old.webp","restoredSize":[2048,2244],"restored":"assets/photos/v1/restore/couple_1980-restored.webp"},
+  family_1990:{"oldSize":[1122,1402],"old":"assets/photos/v1/restore/family_1990-old.webp","restoredSize":[2048,2560],"restored":"assets/photos/v1/restore/family_1990-restored.webp"},
+  wedding_1970:{"oldSize":[1198,1313],"old":"assets/photos/v1/restore/wedding_1970-old.webp","restoredSize":[2048,2244],"restored":"assets/photos/v1/restore/wedding_1970-restored.webp"},
+  park_family_1990:{"oldSize":[1122,1402],"old":"assets/photos/v1/restore/park_family_1990-old.webp","restoredSize":[2048,2560],"restored":"assets/photos/v1/restore/park_family_1990-restored.webp"}
+};
+let _uid=0;
+const photoURLCache=new Map();
+function photoSource(source){
+  if(!source.startsWith('data:image/')||typeof URL==='undefined'||!URL.createObjectURL)return source;
+  if(photoURLCache.has(source))return photoURLCache.get(source);
+  const comma=source.indexOf(','),mime=source.slice(5,source.indexOf(';'));
+  const binary=atob(source.slice(comma+1)),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+  photoURLCache.set(source,url);
+  return url;
+}
+// Preserve the source proportions throughout selection, preview and processing.
+function syncPhotoFrame(frame,image=frame.querySelector('img')){
+  if(!image){frame.style.setProperty('--photo-ratio','1.3333333333');return;}
+  const update=()=>{
+    const w=image.naturalWidth||Number(image.getAttribute('width'));
+    const h=image.naturalHeight||Number(image.getAttribute('height'));
+    if(w&&h)frame.style.setProperty('--photo-ratio',String(w/h));
+  };
+  update();
+  if(!image.complete)image.addEventListener('load',update,{once:true});
+  image.decode().then(update).catch(()=>{});
+}
+function sceneSVG(id,old,seedExtra){
+  const realPhoto=REAL_RESTORE_PHOTOS[id];
+  if(realPhoto){
+    const size=old?realPhoto.oldSize:realPhoto.restoredSize;
+    return `<img src="${photoSource(old?realPhoto.old:realPhoto.restored)}" width="${size[0]}" height="${size[1]}" class="${old?'real-photo':'ph-new real-photo-restored'}" alt="${esc(SCENES[id].label)}${old?'，修复前':'，彩色修复后'}" decoding="async" loading="lazy" draggable="false">`;
+  }
+  const sc=SCENES[id];if(!sc)return `<svg viewBox='0 0 400 300'><rect width='400' height='300' fill='#333'/></svg>`;
+  _uid++;_D='k'+_uid;_DB=[];
+  let body='';
+  try{body=sc.draw()}catch(e){body=`<rect width='400' height='300' fill='#4a4038'/>`}
+  let s=`<svg viewBox='0 0 400 300' preserveAspectRatio='xMidYMid slice' class='${old?'old-fx':'ph-new'}' ${old?`data-old='${sc.type}'`:''}>`;
+  s+=`<defs>${_DB.join('')}</defs>`+body;
+  if(old)s+=damageLayer(sc.type,hashStr(id)+(seedExtra||0));
+  else s+=`<rect width='400' height='300' fill='${rg('vg2','rgba(255,240,200,.1)','rgba(255,240,200,0)')}' style='mix-blend-mode:soft-light' pointer-events='none'/>`;
+  s+=`</svg>`;_DB=[];_D='';
+  return s;
+}
+/* 上传照片包装成同样的 svg/img 结构 */
+function mediaHTML(media,old){
+  if(media.kind==='scene')return sceneSVG(media.sceneId,old);
+  if(media.kind==='upload'||media.kind==='restoredUpload'){
+    if(old)return `<img src='${media.dataURL}' class='old-fx' data-old='upload'>`;
+    return `<img src='${media.dataURL}' class='ph-new'>`;
+  }
+  return '';
+}
+</script>
+<script>
+/* ============================================================
+ * Part 2 / 数据层
+ * 照片元数据、修复能力、相册、四种文风文案库
+ * 页面所有渲染内容均由这里的数据驱动，不写死在HTML中
+ * ============================================================ */
+
+/* ---------- 修复能力定义（模块A） ---------- */
+const RESTORE_ACTIONS={
+  removeScratch:{name:'去划痕',icon:'sparkle',desc:'抹平岁月留下的划痕与噪点',chip:'划痕已修复',note:'清除了照片表面的细小划痕与噪点',step:'正在修复划痕与噪点……'},
+  enhance:{name:'清晰增强',icon:'focus',desc:'让模糊的画面重新对上焦',chip:'清晰度提升',note:'重建了画面的清晰度与细节层次',step:'正在增强清晰度与画面细节……'},
+  colorize:{name:'黑白上色',icon:'palette',desc:'为黑白年代补上自然的色彩',chip:'色彩已恢复',note:'为褪去色彩的年代补回了自然的颜色',step:'正在恢复色彩与光影层次……'},
+  portrait:{name:'人像细节增强',icon:'face',desc:'把面容的神情与细节重新擦亮',chip:'人像已增强',note:'人物的面部神情与细节被重新擦亮',step:'正在增强人像细节……'},
+  light:{name:'光影优化',icon:'sun',desc:'调匀光线，找回照片里的层次感',chip:'光影已优化',note:'光线的明暗层次被重新调匀',step:'正在优化光影氛围……'}
+};
+const RESTORE_STYLES=[
+  {id:'natural',name:'更自然'},{id:'bright',name:'更鲜亮'},
+  {id:'nostalgic',name:'更怀旧'},{id:'bw',name:'黑白纪念版'}
+];
+/* 模块A首页推荐的示例照片（其余场景照片可经"挑一张继续焕新"联动进入） */
+const RESTORE_RECOMMEND=['couple_1980','family_1990','wedding_1970','park_family_1990'];
+/* 每张照片的专属记忆金句 */
+const PHOTO_QUOTES={
+  'couple_1980':'老照片被修复的，不只是画面，还有当年并肩站在春天里的两个人。',
+  'family_1990':'模糊的会重新清楚，清楚的是——那一年，我们都在。',
+  'wedding_1970':'有些时光会褪色，但相爱的人不会。',
+  'park_family_1990':'全家福里最珍贵的，是每个人都正好在场。',
+  'default':'有些时光会褪色，但记忆不会。'
+};
+const PHOTO_TYPE_PHRASE={
+  blackwhite:'这是一张黑白年代的影像，最难的是在不动分寸的前提下，让色彩自然地"长"回来',
+  yellowed:'泛黄是时间盖在照片上的邮戳，修复时保留了纸质的温度，把清楚还给了画面',
+  scratched:'划痕是岁月走过的脚印，修复时把它们一一抹平，却留下了当年的笑',
+  blurry:'模糊是快门没能追上的时光，这次，我们帮它追上了'
+};
+const BW_QUOTE='黑白不是褪色，而是把回忆，放进了另一种永恒。';
+
+/* ---------- 故事模块：主题 / 文风 / 对象 ---------- */
+const THEMES=[
+  {id:'memory',name:'家庭岁月',defTitle:'岁月里的我们'},
+  {id:'travel',name:'旅行',defTitle:'我们的一段旅程'},
+  {id:'growth',name:'成长',defTitle:'小朋友长大啦'},
+  {id:'wedding',name:'婚礼',defTitle:'我们最好的日子'},
+  {id:'reunion',name:'团圆',defTitle:'我们一家的团圆时光'},
+  {id:'custom',name:'自定义',defTitle:'我们的家庭故事'}
+];
+const TONES=[
+  {id:'warm',name:'温暖抒情'},{id:'lively',name:'轻松活泼'},
+  {id:'memorial',name:'纪念感'},{id:'cinematic',name:'文艺电影感'}
+];
+const SUBJECTS=['爸爸妈妈','宝宝','我们一家','新婚夫妻','长辈'];
+/* 四种文风的照片卡片"语气包装"：desc 由"事实描述 + 文风后缀"动态组合 */
+const TONE_FLAVOR={
+  warm:{sfx:['——这一刻，值得被好好记住。','现在翻到这一页，心里还是暖的。','照片会替我们记得这份温度。'],tagMap:{'期待':'温暖','自由':'温柔','坚持':'珍贵','热闹':'暖意','长大':'柔软','第一次':'珍藏'}},
+  lively:{sfx:['现在想起来，还会笑出声。','当天大家的快乐，隔着照片都能听见。','这大概就是快乐本乐了。'],tagMap:{'期待':'元气','自由':'撒欢','坚持':'给力','热闹':'快乐加倍','长大':'可可爱爱','第一次':'高光'}},
+  memorial:{sfx:['多年以后再看这一页，还是会停留很久。','时间往前走，这一帧被我们留了下来。','这是会被写进家庭史的一页。'],tagMap:{'期待':'铭记','自由':'远方','坚持':'岁月','热闹':'烟火气','长大':'光阴','第一次':'里程碑'}},
+  cinematic:{sfx:['镜头定格的这一秒，光刚刚好。','画面之外，风还继续吹着。','这一幕，值得一个长镜头。'],tagMap:{'期待':'启程','自由':'辽阔','坚持':'高处','热闹':'沸腾','长大':'时间线','第一次':'特写'}}
+};
+
+/* ---------- 内置相册（照片素材 + 每张照片的事实描述/小标题/情绪标签） ---------- */
+const ALBUMS={
+  memory:{
+    id:'memory',name:'岁月里的我们',badge:'真实照片',sub:'1973—1990年代 · 四张修复照片，一段家的时间线',
+    photos:[
+      {scene:'wedding_1970',title:'1973 · 新婚留念',desc:'一张写着1973年10月的婚礼照，花束和胸前的红花，留下了故事的开头。',tags:['新婚','起点']},
+      {scene:'couple_1980',title:'后来 · 两个人的合影',desc:'照相馆里，两个人并肩望向镜头。年轻的模样，就这样留在了照片里。',tags:['相伴','留影']},
+      {scene:'family_1990',title:'再后来 · 家中的合照',desc:'客厅里多了一个孩子，三个人挨在一起，也有了属于一家人的合影。',tags:['一家人','成长']},
+      {scene:'park_family_1990',title:'春天 · 公园里的全家福',desc:'开花的树下，一家四口坐在一起。岁月往前走，合影里的人也慢慢多了。',tags:['春天','团聚']}
+    ],
+    keywords:['相伴','成家','成长','留影','春天','家'],
+    pack:{
+      warm:{title:'岁月里的我们',subtitle:'1973—1990年代 · 家庭影像纪念',cover:'从两个人，到一家人。',summary:'先是一张写着日期的新婚照，然后是年轻时的合影、家中的三人照，最后是春天公园里的一家四口。四张照片连在一起，能看见这个家慢慢长大的样子。',quote:'家，是照片里渐渐多起来的人。'},
+      lively:{title:'我们家，慢慢变热闹了',subtitle:'四张照片 · 一个家的成长记录',cover:'第一张是两个人，后来镜头越来越热闹。',summary:'翻开相册：1973年的新婚照打头阵，接着是两个人的合影。再翻一页，客厅里多了孩子；最后一页，公园里的合影已经是一家四口。人数在变，合影这件事一直没停。',quote:'从双人照到全家福，故事还在继续。'},
+      memorial:{title:'一个家的四帧时光',subtitle:'1973—1990年代 · 家庭影像档案',cover:'把每一张合影，按时间好好收起来。',summary:'这组影像从1973年的新婚留念开始，依次记录了两人的合影、家中的三人照，以及公园里的一家四口。照片上的折痕与褪色也是时间留下的痕迹，修复后的画面让这些相伴的瞬间更容易被看见。',quote:'时间写在照片边缘，家人留在画面中央。'},
+      cinematic:{title:'镜头里，家慢慢长大',subtitle:'四帧旧影 · 一部家庭短片',cover:'画面一张张翻过，主角从两个人变成一家人。',summary:'第一幕是1973年的婚礼照，花束定格在画面中央。镜头转向照相馆里的两个人，再转到客厅里的三人合影。最后，春天的公园里，一家四口坐在开花的树下。这部短片没有旁白，照片自己说完了故事。',quote:'光影会老，镜头里相伴的人不会散场。'}
+    }
+  },
+  growth:{
+    id:'growth',name:'宝宝成长',badge:'成长相册',sub:'0—4岁 · 从摇篮到幼儿园',
+    photos:[
+      {scene:'g1_crib',title:'小小的你',desc:'刚到家那几天，你睡得很多，我们看得很多——生怕错过你的每一个小表情。',tags:['初见','柔软']},
+      {scene:'g2_walk',title:'第一次走路',desc:'从沙发到茶几的距离，你走了十几步，我们鼓了十几次掌。',tags:['勇敢','第一次']},
+      {scene:'g3_kindergarten',title:'背上小书包',desc:'第一次放开我们的手，你头也不回地走进教室——转身偷偷抹眼泪的是妈妈。',tags:['长大','不舍']},
+      {scene:'g4_birthday',title:'四岁的蛋糕',desc:'蜡烛还没吹，愿望就先说了一箩筐。看你许愿的样子，我们也悄悄许了一个。',tags:['许愿','甜']}
+    ],
+    keywords:['陪伴','成长','第一次','勇敢','柔软','长大'],
+    pack:{
+      warm:{title:'小朋友长大啦',subtitle:'0—4岁 · 成长纪念册',cover:'时间很快，好在照片都替我们记得。',summary:'从襁褓里小小的一团，到会跑会跳、会顶嘴也会说"我爱你"的小大人，你只用了四年。这几张照片，把你长大的每一步都收进了口袋——往后的每一年，我们还想一直帮你收着。',quote:'你慢慢长大，我们慢慢收藏。'},
+      lively:{title:'长大进行时！',subtitle:'0—4岁 · 全速成长中',cover:'四年，从小不点到小人儿，全程高能。',summary:'四年时间，一个小家伙完成了从"躺平"到"跑酷"的进化：先学会睡觉，再学会走路，然后头也不回地冲进了幼儿园。这一路的每个瞬间，都被镜头当场抓获，证据确凿，快乐属实。',quote:'长大这件事，你是认真的，我们全程鼓掌。'},
+      memorial:{title:'最初的四年',subtitle:'0—4岁 · 家庭成长档案',cover:'多年以后翻起，会看见时间最初的样子。',summary:'这四年，是家庭纪年的开头几页。摇篮、学步、书包、生日蜡烛，每一件小事都发生在普通的日常里，却构成了孩子最初的完整世界。把这些照片按顺序放好，就是一册任何人都无法重写的成长史。',quote:'童年只有一次，幸好我们都在场。'},
+      cinematic:{title:'被时间偏爱的四年',subtitle:'0—4岁 · 成长影像志',cover:'镜头不会说话，但每一帧都在说你长大。',summary:'四岁的世界没有滤镜。摇篮里的呼吸、学步时的踉跄、幼儿园门口的回头、蜡烛前闭起的眼睛——都是时间亲手打的光。这个故事没有剧本，却比任何剧本都动人。',quote:'愿你被时间偏爱，像这四年一样。'}
+    }
+  },
+  travel:{
+    id:'travel',name:'一家人的旅行',badge:'旅行相册',sub:'2026 · 云南 · 五天四晚',
+    photos:[
+      {scene:'t1_depart',title:'出发的那天早上',desc:'大人和小孩都起了个大早，行李箱里装了一半衣服，一半期待。',tags:['出发','期待']},
+      {scene:'t2_sea',title:'在洱海边',desc:'风把水面吹得发亮，孩子第一次见到这么大的水，跑得比谁都快。',tags:['自由','夏天']},
+      {scene:'t3_peak',title:'一起爬上山顶',desc:'上山的路走了很久，但站上山顶的那一刻，所有人都觉得值了。',tags:['坚持','风景']},
+      {scene:'t4_sunset',title:'等一场日落',desc:'太阳慢慢沉下去，谁都没说话，好像多说一句就会打扰这份安静。',tags:['安静','浪漫']},
+      {scene:'t5_camp',title:'夜晚的篝火',desc:'火光把每个人的脸都照得亮亮的，笑声比火苗蹿得还高。',tags:['热闹','温暖']}
+    ],
+    keywords:['陪伴','风景','自由','出发','夏天','同行'],
+    pack:{
+      warm:{title:'我们的夏天',subtitle:'2026 · 云南旅行纪念',cover:'把一路上的风景，变成以后翻看的回忆。',summary:'这一趟旅行，我们没有赶太多行程，却记住了很多瞬间：出发前的大早、洱海边的风、山顶上的合影，和那一晚围坐的篝火。照片会替我们记得，一家人在一起时，最好的样子。',quote:'世界很大，但我们看风景的位置，永远挨在一起。'},
+      lively:{title:'出发！全家总动员',subtitle:'2026 · 云南 · 行走的快乐',cover:'每一次出发，都是全家一起完成的大事。',summary:'行李箱塞到关不上、娃在高铁上问了一百个"到了吗"、妈妈在洱海边拍了两百张照片、爸爸爬山爬到怀疑人生但嘴上说"就当锻炼"——这就是我们家旅行的真实含量：快乐浓度超标。',quote:'风景年年有，但一起看风景的人，最难得。'},
+      memorial:{title:'2026，我们记得的云南',subtitle:'一段值得收藏的家庭时光',cover:'多年以后翻起，还是会想起这一路的光。',summary:'把这几张照片按顺序放在一起，就是2026年我们家最重要的一次出发。站名、湖风、山径、日落与篝火，当时的路线可能已经模糊，但那种一家人整整齐齐的感觉，会一直清楚。',quote:'旅行会结束，但一家人的同行不会。'},
+      cinematic:{title:'去有风的地方',subtitle:'2026 · 云南 · 家庭影像志',cover:'光落在路上，故事正在发生。',summary:'高原的光有一种特别的诚实：它不修饰出发时的倦意，也不夸大山顶的辽阔。五天四晚，镜头只是安静地跟着一家人走——从站台的清晨，到洱海的风，到篝火的夜。故事没有高潮，却处处是光。',quote:'有些画面不需要滤镜，因为当时的光，刚刚好。'}
+    }
+  },
+  wedding:{
+    id:'wedding',name:'婚礼纪念',badge:'婚礼相册',sub:'那一天的每个瞬间',
+    photos:[
+      {scene:'w1_pickup',title:'出发去接你',desc:'那天早上手心一直出汗，红包塞了又塞，门敲了三次才开。',tags:['紧张','欢喜']},
+      {scene:'w2_ceremony',title:'说"我愿意"',desc:'司仪的话没听太清，只记得你点头的时候，台下全是掌声。',tags:['承诺','心动']},
+      {scene:'w3_tea',title:'改口的这杯茶',desc:'茶有点烫，你的手有点抖，爸妈笑得眼睛都弯了。',tags:['家人','传承']},
+      {scene:'w4_group',title:'两家人变成一家人',desc:'两家人站进了同一张照片里，从此就是一家人了。',tags:['团圆','新篇']}
+    ],
+    keywords:['承诺','家人','新篇','心动','传承','圆满'],
+    pack:{
+      warm:{title:'我们最好的日子',subtitle:'婚礼纪念 · 这一天',cover:'从此，我们的家从两个人开始。',summary:'把这一天最珍贵的几个瞬间按顺序收好：接亲路上的心跳、仪式上的那声"我愿意"、敬茶时爸妈弯起的眼睛、还有全家人站在一起的合影。这一天很长，长到装下了往后很多年的开头。',quote:'最好的日子，是有你们在场的这一天。'},
+      lively:{title:'大喜的日子！',subtitle:'婚礼全程高能记录',cover:'红包备足，眼泪备好，快乐管够。',summary:'这一天的剧情：堵门三回合、誓言零卡壳、敬茶一口闷、合影笑到脸酸。新郎全程紧张，新娘全程最美，爸妈全程眼眶红红。复盘结论：办得值，结得好，快乐超支。',quote:'从今天起，你的家人名单，成功扩容。'},
+      memorial:{title:'这一天，值得永久收藏',subtitle:'婚礼纪念 · 家庭新篇',cover:'两个家庭的相遇，从这一天有了新的名字。',summary:'婚礼是两个人写给时间的承诺书，也是两个家庭郑重的交接仪式。接亲、誓言、敬茶、合影——每一张照片都是仪式的一部分，往后余生翻起，都能回到这一天的现场。',quote:'誓言只有一句，日子却有一生。'},
+      cinematic:{title:'爱在黎明破晓前',subtitle:'婚礼 · 一部两小时的长镜头',cover:'所有的紧张与欢喜，最后都定格成同一张合影。',summary:'清晨的车队、门后的笑闹、拱门下的誓言、茶杯里的热气……这一天像一部纪录片，没有一句多余的台词，所有情感都写在光线和动作里。最后一个镜头，是两家人站在同一排。',quote:'灯光暗下以后，故事才刚刚开场。'}
+    }
+  },
+  reunion:{
+    id:'reunion',name:'三代同堂家庭时光',badge:'团圆相册',sub:'过年 · 一家老小都在',
+    photos:[
+      {scene:'r1_dinner',title:'一桌年夜饭',desc:'厨房忙了一下午，上桌十分钟就见底——这就是我们家的年味。',tags:['年味','热闹']},
+      {scene:'r2_dumpling',title:'全员包饺子',desc:'奶奶擀皮，妈妈调馅，小朋友捏出各种奇怪形状，最后全下了锅。',tags:['一起','手艺']},
+      {scene:'r3_fu',title:'三代同框全家福',desc:'爷爷奶奶坐在正中间，这张照片，是全家最整齐的一次。',tags:['齐整','珍贵']},
+      {scene:'r4_walk',title:'饭后的公园',desc:'爷爷走在最前面，孩子在最后面追蝴蝶，队伍拉得很长，谁也不着急。',tags:['悠闲','陪伴']},
+      {scene:'r5_album',title:'台灯下翻旧相册',desc:'爷爷讲起照片里的老故事，讲着讲着，就讲到了我们小时候。',tags:['故事','传承']}
+    ],
+    keywords:['团圆','年味','传承','陪伴','热闹','珍贵'],
+    pack:{
+      warm:{title:'我们一家的团圆时光',subtitle:'过年 · 三代同堂纪念',cover:'一家人最幸福的样子，是都在。',summary:'年夜饭的香气、包饺子时的面粉手、全家福里最整齐的一次、公园里追蝴蝶的小孩，还有台灯下翻开的旧相册——这个年，把三代人的笑声都装进了同一组照片里。',quote:'所谓团圆，就是每个人都在场。'},
+      lively:{title:'这个年，热闹值拉满！',subtitle:'过年实录 · 快乐加倍',cover:'年夜饭十分钟光盘，包饺子全员上岗。',summary:'本年度团圆战绩汇报：年夜饭光盘用时十分钟，打破历年纪录；包饺子环节产出"创意款"若干，均已下锅；饭后遛弯队伍自发拉长，全龄段参与率百分之百；旧相册故事会加更到深夜。总结：明年继续！',quote:'热闹是暂时的，一家人是永远的。'},
+      memorial:{title:'团圆的年，值得被记住',subtitle:'三代同堂 · 家庭团圆档案',cover:'一张圆桌，坐下一整个家的来路与去处。',summary:'年夜饭的圆桌、擀面杖上的面粉、正中央的爷爷奶奶、公园里拉得很长的队伍——这些画面串起来，就是一个家最完整的模样。等孩子们长大，这张相册会告诉他们：家的样子，我们一直都在认真记录。',quote:'家的年轮，藏在每一年的团圆照里。'},
+      cinematic:{title:'灯火可亲',subtitle:'过年 · 一部关于家的短片',cover:'所有的光里，最亮的是团圆这一盏。',summary:'从厨房的灯到台灯，这个家的晚上一直是亮的。年夜饭的热气、包饺子的手、三代同框的合影、公园里慢慢走的队伍……镜头平移过这个年，每一帧都是"灯火可亲"四个字。',quote:'万家灯火里，最暖的一盏在家里。'}
+    }
+  }
+};
+/* ---------- 通用素材（上传照片 / 焕新照片联动 / 自定义主题） ---------- */
+const GENERIC_PHOTO={
+  upload:{title:'我们的一页时光',desc:'这一张，是你们家时光里重要的一页。照片会替你记得，当时的光线和心情。',tags:['我的','珍藏']},
+  restored:{title:'刚被擦亮的一帧',desc:'它刚刚在"老照片焕新馆"被AI擦亮了时光——这个家庭故事，从最清楚的一帧开始。',tags:['焕新','当下']}
+};
+const CUSTOM_TONE_PACK={
+  warm:{title:'我们的家庭故事',subtitle:'由AI整理的家庭影像纪念',cover:'普通的日子放在一起，就是了不起的家。',summary:'AI把这些照片按时间轻轻排好，读出了藏在快门里的心情：那些没说出口的爱，其实每一张照片都在替我们说。',quote:'家的故事不用惊天动地，被记住就很好。'},
+  lively:{title:'我家的快乐合集！',subtitle:'AI整理 · 高浓度家庭快乐',cover:'每一张都在线，快乐不缺席。',summary:'AI扫描完这组照片，只想说一句：这家人的快乐是真实存在、有据可查的！每一张都笑得很努力，快乐含量完全达标。',quote:'快乐要收好，难过要打折，家要常回。'},
+  memorial:{title:'值得收藏的家',subtitle:'家庭影像 · 长期保存篇',cover:'这些照片，值得放进家里最重要的抽屉。',summary:'AI把这些照片整理成一册可以传下去的家庭档案。今天的日常，就是明天的纪念——每一张都值得被长期、安全地保存。',quote:'现在随手拍的日常，是以后最贵的纪念。'},
+  cinematic:{title:'光,与家',subtitle:'家庭影像 · 一帧一光',cover:'镜头扫过客厅与餐桌，全是生活的光。',summary:'没有导演，没有剧本，摄影机只是诚实地记录了这个家：光从窗户进来，落在熟悉的脸上。这些画面拼在一起，就是一部只有你们能看懂的电影。',quote:'生活的每一帧，都值得被认真保存。'}
+};
+</script>
+<script>
+/* ============================================================
+ * Part 3 / AI生成层 + 模块A控制器（老照片焕新馆）
+ *
+ * 【数据流】用户输入 → request 对象 → generateRestoredPhoto(request)
+ *         → response(JSON) → 页面渲染层
+ * ============================================================ */
+
+/* ---------- 模块A 运行状态 ---------- */
+let rState={photo:null,actions:new Set(['removeScratch','enhance','colorize','portrait','light']),style:'natural',result:null};
+/* 联动池：经"挑一张继续焕新"载入的额外照片 */
+let rExtraPool=[];
+/* 上传照片登记表 {id:media} */
+const uploadedRegistry={};
+
+/* ---------- 请求构建：photoRestoreRequest ---------- */
+function buildPhotoRestoreRequest(){
+  return {
+    photoId:rState.photo.id,
+    photoType:rState.photo.type||'yellowed',
+    selectedActions:Array.from(rState.actions),
+    style:rState.style
+  };
+}
+/* ---------- DEMO MODE ----------
+ * mockRestoreResponse：根据照片+所选能力+风格动态组装响应
+ * 此处未来接入 TeleAgent / 图像修复模型 / 超分辨率 / 人脸增强 / 黑白上色接口
+ * ------------------------------ */
+function mockRestoreResponse(req){
+  const sc=SCENES[req.photoId];
+  const acts=RESTORE_ACTIONS;
+  const main=req.selectedActions[0]||'enhance';
+  const chips=req.selectedActions.map(a=>acts[a]?acts[a].chip:'焕新完成');
+  if(!chips.length)chips.push('焕新完成');
+  const notes=req.selectedActions.map(a=>acts[a]?acts[a].note:'');
+  const typePhrase=PHOTO_TYPE_PHRASE[req.photoType]||PHOTO_TYPE_PHRASE.yellowed;
+  const summary=notes.length
+    ?`这张照片以${notes[0]}${notes.slice(1).length?'，同时'+notes.slice(1).join('，'):''}为主。${typePhrase}。${
+      req.style==='bw'?'最后按"黑白纪念版"的质感做了统一调性，让画面在黑白灰的层次里重新立体起来。':
+      req.style==='bright'?'整体质感调得更鲜亮，色彩层次更饱满，一眼就能感受到画面的"精神"。':
+      req.style==='nostalgic'?'保留了老照片的暖调与颗粒质感，像记忆本来的样子。':
+      '修复时尽力克制，让画面自然，就像它本来就该是这张脸、这束光。'}`
+    :`这张照片已完成整体焕新。${typePhrase}。`;
+  let quote=PHOTO_QUOTES[req.photoId]||PHOTO_QUOTES.default;
+  if(req.style==='bw')quote=BW_QUOTE;
+  return {
+    photoId:req.photoId,photoType:req.photoType,style:req.style,
+    selectedActions:req.selectedActions,
+    summary,chips,
+    styles:RESTORE_STYLES,
+    quote,
+    beforeImage:'scene:'+req.photoId,afterImage:'scene:'+req.photoId,
+    meta:{label:sc?sc.label:'我的照片',era:sc?sc.era:''}
+  };
+}
+async function generateRestoredPhoto(req){
+  /* DEMO MODE —— 真实模式下此处调用 TeleAgent 编排的图像修复服务 */
+  const steps=buildRestoreSteps(req);
+  await runProcess($('#rProcess'),steps,3400);
+  return mockRestoreResponse(req);
+}
+function buildRestoreSteps(req){
+  const s=[{t:'正在识别照片年代与损伤情况……',d:800}];
+  if(req.selectedActions.includes('removeScratch'))s.push({t:'正在修复划痕与噪点……',d:700});
+  if(req.selectedActions.includes('enhance'))s.push({t:'正在增强清晰度与画面细节……',d:700});
+  if(req.selectedActions.includes('portrait'))s.push({t:'正在增强人像细节……',d:600});
+  if(req.selectedActions.includes('colorize')||req.selectedActions.includes('light'))s.push({t:'正在恢复色彩与光影层次……',d:800});
+  s.push({t:'正在生成焕新后的记忆……',d:700});
+  return s;
+}
+
+/* ---------- AI处理舞台（两个模块共用） ---------- */
+function renderProcessStage(el,media,steps,floating){
+  const dots=Array.from({length:14},(_,i)=>{
+    const l=4+Math.random()*92,t=6+Math.random()*86,sz=2+Math.random()*3.5;
+    const c=Math.random()>.4?'g':'t',dur=2.4+Math.random()*3;
+    return `<span class="p-dot ${c}" style="left:${l}%;top:${t}%;width:${sz}px;height:${sz}px;animation:pFloat ${dur}s ease-in-out ${-Math.random()*3}s infinite"></span>`}).join('');
+  const floatHTML=floating?`<div class="float-photos">${floating}</div>`:'';
+  el.innerHTML=`<div class="process-inner">
+    <div class="particles">${dots}</div>
+    ${floatHTML}
+    <div class="proc-photo">${mediaHTML(media,true)}<div class="scanline"></div></div>
+    <div class="proc-card">
+      <div class="ring-wrap"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg><div class="proc-pct">0%</div></div>
+      <p class="proc-now" id="procNow"></p>
+    </div>
+    <ol class="proc-steps" id="procSteps">${steps.map(s=>`<li>${s.t}</li>`).join('')}</ol>
+  </div>`;
+  syncPhotoFrame(el.querySelector('.proc-photo'));
+}
+async function runProcess(el,steps,total){
+  const media=el._media;
+  renderProcessStage(el,media,steps,el._floating||'');
+  const fg=el.querySelector('.ring-fg'),pct=el.querySelector('.proc-pct'),lis=el.querySelectorAll('#procSteps li');
+  const C=326.7,t0=performance.now();
+  const tick=()=>{
+    const p=Math.min(1,(performance.now()-t0)/total);
+    fg.style.strokeDashoffset=C*(1-p);
+    pct.textContent=Math.round(p*100)+'%';
+    if(p<1)requestAnimationFrame(tick);
+  };requestAnimationFrame(tick);
+  for(let i=0;i<steps.length;i++){
+    lis[i].classList.add('doing');
+    const nowEl=el.querySelector('#procNow');
+    nowEl.classList.remove('proc-now');void nowEl.offsetWidth;nowEl.classList.add('proc-now');
+    nowEl.textContent=steps[i].t;
+    await sleep(steps[i].d*(total/steps.reduce((a,b)=>a+b.d,0)));
+    lis[i].classList.remove('doing');lis[i].classList.add('done');
+  }
+  await sleep(250);
+}
+
+/* ---------- 模块A：步骤控制 ---------- */
+const R_STEP_LABELS=['选择照片','选择修复能力','AI焕新中','焕新完成'];
+function setRStep(n){
+  [1,2,3,4].forEach(i=>$('#rStep'+i).classList.toggle('hidden',i!==n));
+  const bar=$('#rSteps');
+  bar.innerHTML=R_STEP_LABELS.map((l,i)=>{
+    const idx=i+1,cls=idx<n?'step done':(idx===n?'step active':'step');
+    return `<div class="${cls}"><span class="s-dot">${idx<n?'✓':idx}</span><span class="s-label">${l}</span></div>`;
+  }).join('');
+}
+function enterModule(mod){
+  ['home','restore','story'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==mod));
+  $('#tabRestore').classList.toggle('active',mod==='restore');
+  $('#tabStory').classList.toggle('active',mod==='story');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function goHome(){enterModule('home')}
+
+/* ---------- 模块A 步骤1：照片选择 ---------- */
+function getRPhotoList(){
+  const pool=RESTORE_RECOMMEND.concat(rExtraPool.filter(id=>!RESTORE_RECOMMEND.includes(id)));
+  const list=pool.map(id=>({id,kind:'scene',sceneId:id}));
+  Object.values(uploadedRegistry).forEach(u=>list.push(u));
+  return list;
+}
+function renderRPhotoGrid(){
+  const grid=$('#rPhotoGrid');
+  grid.innerHTML=getRPhotoList().map(m=>{
+    if(m.kind==='scene'){
+      const sc=SCENES[m.sceneId];
+      return `<div class="photo-card ${rState.photo&&rState.photo.id===m.id?'selected':''}" onclick="selectRPhoto({id:'${m.id}',kind:'scene',sceneId:'${m.sceneId}',type:'${sc.type}'})">
+        <div class="photo-thumb">${sceneSVG(m.sceneId,true)}</div>
+        <div class="photo-meta"><div><div class="photo-name">${sc.label}</div><div class="photo-era">${sc.era}</div></div>
+        <span class="photo-type-chip">${({blackwhite:'黑白',yellowed:'泛黄',scratched:'划痕',blurry:'模糊'})[sc.type]||'旧照'}</span></div>
+      </div>`;
+    }else{
+      return `<div class="photo-card ${rState.photo&&rState.photo.id===m.id?'selected':''}" onclick="selectRPhoto({id:'${m.id}',kind:'${m.kind}',type:'upload',dataURL:'${m.dataURL}'})">
+        <div class="photo-thumb"><img src="${m.dataURL}" class="old-fx" data-old="upload"><div class="scratch-fx"></div></div>
+        <div class="photo-meta"><div><div class="photo-name">我的照片</div><div class="photo-era">本次体验上传</div></div>
+        <span class="photo-type-chip">我的</span></div>
+      </div>`;
+    }
+  }).join('')
+  +`<div class="upload-card" onclick="$('#rUploadInput').click()">
+      <svg class="up-icon" viewBox="0 0 40 40" fill="none"><rect x="5" y="12" width="30" height="21" rx="4" stroke="#e2b45f" stroke-width="2.2"/><path d="M 14 12 v-3 a3 3 0 0 1 3-3 h6 a3 3 0 0 1 3 3 v3" stroke="#e2b45f" stroke-width="2.2"/><path d="M 20 18 v9 M 15.5 22.5 l 9 -7" stroke="#6fd3bd" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="21" r="2" fill="#e2b45f"/></svg>
+      <div class="up-title">上传我的照片</div>
+      <div class="up-sub">JPG / PNG · 本机预览</div>
+    </div>
+    <input type="file" id="rUploadInput" accept="image/*" class="hidden" onchange="handleRUpload(this)">`;
+  grid.querySelectorAll('.photo-thumb').forEach(frame=>syncPhotoFrame(frame));
+}
+function selectRPhoto(m){
+  rState.photo=m;
+  renderRPhotoGrid();
+  const sc=m.kind==='scene'?SCENES[m.sceneId]:null;
+  $('#rPreviewFrame').innerHTML=m.kind==='scene'?sceneSVG(m.sceneId,true):`<img src="${m.dataURL}" class="old-fx"><div class="scratch-fx"></div>`;
+  syncPhotoFrame($('#rPreviewFrame'));
+  $('#rPreviewFrame').setAttribute('data-old',m.kind==='scene'?sc.type:'upload');
+  $('#rPreviewMeta').innerHTML=`<div><div class="pv-name">${m.kind==='scene'?sc.label:'我的照片'}</div><div class="pv-era">${m.kind==='scene'?sc.era:'待焕新 · 本机预览'}</div></div><span class="photo-type-chip">${m.kind==='scene'?({blackwhite:'黑白',yellowed:'泛黄',scratched:'划痕',blurry:'模糊'})[sc.type]:'我的照片'}</span>`;
+  setRStep(2);
+}
+function handleRUpload(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=e=>{
+    const id='up_'+Date.now();
+    uploadedRegistry[id]={id,kind:'upload',dataURL:e.target.result,label:'我的照片'};
+    selectRPhoto(uploadedRegistry[id]);
+    showToast('照片已载入（仅本机预览），选择修复能力开始焕新','✦');
+  };
+  rd.readAsDataURL(f);
+  input.value='';
+}
+/* ---------- 模块A 步骤2：修复能力 ---------- */
+const OPT_ICONS={
+  sparkle:'<path d="M8 2 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5-4 -4-1.5 4-1.5z"/>',
+  focus:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>',
+  palette:'<circle cx="9" cy="9" r="1.4" fill="#e8503a"/><circle cx="15" cy="9" r="1.4" fill="#f2cd88"/><circle cx="12" cy="15" r="1.4" fill="#5abf9f"/><path d="M3 19 q9-6 18 0"/>',
+  face:'<circle cx="12" cy="12" r="8.6"/><circle cx="9" cy="10.5" r=".9" fill="currentColor"/><circle cx="15" cy="10.5" r=".9" fill="currentColor"/><path d="M9 14 q3 2.6 6 0"/>',
+  sun:'<circle cx="12" cy="12" r="4.4"/><line x1="12" y1="2.5" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.5" y2="12"/><line x1="5" y1="5" x2="6.5" y2="6.5"/><line x1="17.5" y1="17.5" x2="19" y2="19"/><line x1="5" y1="19" x2="6.5" y2="17.5"/><line x1="17.5" y1="6.5" x2="19" y2="5"/>'
+};
+function renderROptions(){
+  $('#rOptList').innerHTML=Object.entries(RESTORE_ACTIONS).map(([k,a])=>`
+    <div class="opt-item ${rState.actions.has(k)?'on':''}" onclick="toggleRAction('${k}')">
+      <span class="opt-check">✓</span>
+      <svg class="opt-icon" viewBox="0 0 24 24" fill="none" stroke="#e2b45f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${OPT_ICONS[a.icon]}</svg>
+      <div class="opt-texts"><div class="o-name">${a.name}</div><div class="o-desc">${a.desc}</div></div>
+    </div>`).join('');
+  const all=Object.keys(RESTORE_ACTIONS).length===rState.actions.size;
+  $('#rSelectAll').textContent=all?'已全选 · 点击取消':'一键全开';
+  $('#rStartBtn').style.opacity=rState.actions.size?1:.45;
+}
+function toggleRAction(k){
+  rState.actions.has(k)?rState.actions.delete(k):rState.actions.add(k);
+  renderROptions();
+}
+function selectAllActions(){
+  if(rState.actions.size===Object.keys(RESTORE_ACTIONS).length)rState.actions.clear();
+  else Object.keys(RESTORE_ACTIONS).forEach(k=>rState.actions.add(k));
+  renderROptions();
+}
+/* ---------- 模块A 步骤3：开始焕新 ---------- */
+async function startRestore(){
+  if(!rState.photo){showToast('请先选择一张照片','!');return}
+  if(!rState.actions.size){showToast('请至少选择一项修复能力','!');return}
+  const req=buildPhotoRestoreRequest();
+  setRStep(3);
+  const pr=$('#rProcess');
+  pr._media=rState.photo.kind==='scene'?{kind:'scene',sceneId:rState.photo.sceneId}:{kind:'upload',dataURL:rState.photo.dataURL};
+  pr._floating='';
+  const res=await generateRestoredPhoto(req);
+  rState.result=res;
+  setRStep(4);
+  renderRResult(res);
+}
+async function reRestore(){
+  rState.style='natural';
+  await startRestore();
+}
+/* ---------- 模块A 步骤4：结果渲染 ---------- */
+function renderRResult(res){
+  const before=res.photoId&&uploadedRegistry[res.photoId]
+    ?{kind:'restoredUpload',dataURL:uploadedRegistry[res.photoId].dataURL}
+    :{kind:'scene',sceneId:res.photoId};
+  const wrap=$('#rResult');
+  const photo=REAL_RESTORE_PHOTOS[res.photoId];
+  const ratio=photo?photo.restoredSize[0]/photo.restoredSize[1]:null;
+  wrap.innerHTML=`
+  <div class="result-head">
+    <div><div class="result-title"><span class="gold-text">焕新完成</span> ✦</div>
+      <div class="result-sub">${esc(res.meta.label)}${res.meta.era?' · '+esc(res.meta.era):''} · 已启用 ${res.selectedActions.length} 项能力</div></div>
+    <div class="result-acts">
+      <button class="btn-ghost sm" onclick="setRStep(2)">调整能力</button>
+      <button class="btn-ghost sm" onclick="setRStep(1)">换一张</button>
+      <button class="btn-ghost sm" onclick="reRestore()">重新焕新</button>
+    </div>
+  </div>
+  <div class="result-grid">
+    <div class="ba-compare" id="baWrap" data-style="${res.style}" data-old="${res.photoType}"${ratio?` style="--photo-ratio:${ratio}"`:''}>
+      <div class="ba-layer ba-after">${mediaHTML({kind:res.photoId.startsWith('up_')?'restoredUpload':'scene',sceneId:res.photoId,dataURL:res.photoId.startsWith('up_')?uploadedRegistry[res.photoId].dataURL:null},false)}</div>
+      <div class="ba-layer ba-before" id="baBefore" data-old="${res.photoType}">${mediaHTML(before,true)}${res.photoId.startsWith('up_')?'<div class="scratch-fx"></div>':''}</div>
+      <div class="ba-handle" id="baHandle"><div class="ba-line"></div><div class="ba-knob"></div></div>
+      <span class="ba-tag b-left">修复前</span><span class="ba-tag b-right">焕新后</span>
+      <span class="ba-tip">左右拖动对比</span>
+    </div>
+    <div class="result-info">
+      <div class="info-block"><div class="chip-row" aria-label="修复成果">${res.chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div></div>
+      <div class="info-block"><details><summary>查看修复说明</summary><p class="note-text">${esc(res.summary)}</p></details></div>
+      <div class="info-block"><h5>换个质感试试</h5><div class="style-btns">${res.styles.map(s=>`<button class="style-btn ${res.style===s.id?'on':''}" data-style-id="${s.id}" onclick="applyRStyle('${s.id}')">${s.name}</button>`).join('')}</div></div>
+      <div class="quote-card"><div class="quote-text">${esc(res.quote)}</div></div>
+      <button class="linkage-btn" onclick="addToStory()">把这张照片加入家庭故事 <span class="lk-arrow">→</span></button>
+    </div>
+  </div>
+  ${ctaBandHTML()}`;
+  initBA($('#baWrap'));
+  wrap.querySelectorAll('.info-block,.quote-card,.linkage-btn,.result-grid').forEach((el,i)=>{
+    el.classList.add('fade-up');el.style.animationDelay=(i*0.08)+'s';
+  });
+}
+/* 风格切换：真实影响画面滤镜 + 说明与金句 */
+function applyRStyle(styleId){
+  rState.style=styleId;
+  const req=buildPhotoRestoreRequest();
+  const res=mockRestoreResponse(req);
+  rState.result=res;
+  const ba=$('#baWrap');
+  if(ba){
+    ba.setAttribute('data-style',styleId);
+    $$('#rResult .style-btn').forEach(b=>b.classList.toggle('on',b.dataset.styleId===styleId));
+    const note=$('#rResult .note-text');if(note)note.textContent=res.summary;
+    const q=$('#rResult .quote-text');if(q){q.style.opacity=0;setTimeout(()=>{q.textContent=res.quote;q.style.transition='opacity .6s';q.style.opacity=1},250)}
+    showToast('已切换为「'+({natural:'更自然',bright:'更鲜亮',nostalgic:'更怀旧',bw:'黑白纪念版'})[styleId]+'」质感','✦');
+  }
+}
+/* ---------- Before / After 滑杆 ---------- */
+function initBA(wrap){
+  const before=wrap.querySelector('#baBefore'),handle=wrap.querySelector('#baHandle');
+  // Reveal full images in one shared frame without cropping either layer.
+  syncPhotoFrame(wrap,wrap.querySelector('.ba-after img'));
+  let dragging=false;
+  const setPos=p=>{
+    p=Math.max(3,Math.min(97,p));
+    before.style.clipPath=`inset(0 ${100-p}% 0 0)`;
+    handle.style.left=p+'%';
+  };
+  const posFromEvent=e=>{
+    const r=wrap.getBoundingClientRect();
+    return (e.clientX-r.left)/r.width*100;
+  };
+  wrap.addEventListener('pointerdown',e=>{
+    dragging=true;wrap.classList.add('dragged');
+    wrap.setPointerCapture&&wrap.setPointerCapture(e.pointerId);
+    setPos(posFromEvent(e));e.preventDefault();
+  });
+  wrap.addEventListener('pointermove',e=>{if(dragging)setPos(posFromEvent(e))});
+  wrap.addEventListener('pointerup',()=>{dragging=false});
+  wrap.addEventListener('pointercancel',()=>{dragging=false});
+  setPos(50);
+}
+</script>
+<script>
+/* 补充动画类（结果区卡片进场） */
+(function(){const st=document.createElement('style');st.textContent='.fade-up{animation:paneIn .6s ease both}';document.head.appendChild(st)})();
+
+/* ============================================================
+ * Part 4 / 模块B控制器（AI家庭影像故事馆）+ 联动 + 全局组件
+ * 数据流：用户输入 → memoryStoryRequest → generateMemoryStory
+ *       → memoryStoryResponse → 故事页动态渲染
+ * ============================================================ */
+let sState={
+  albumId:null,photos:[],chosen:[],
+  theme:'memory',tone:'warm',subject:'',titleHint:'',cover:true,
+  result:null,request:null,busy:false
+};
+/* 联动池：焕新完成的照片（来自模块A） */
+const restoredPool=[];
+/* 故事馆上传照片池 */
+let storyUploads=[];
+
+/* ---------- 请求构建：memoryStoryRequest ---------- */
+function buildStoryRequest(){
+  return {
+    albumId:sState.albumId,theme:sState.theme,themeCustom:sState.themeCustom||'',tone:sState.tone,
+    subject:sState.subject,titleHint:sState.titleHint,generateCover:sState.cover,
+    photoKeys:Array.from(selected||[])
+  };
+}
+/* ---------- DEMO MODE ----------
+ * mockStoryResponse：按相册×主题×文风×纪念对象动态组装故事
+ * 此处未来接入 TeleAgent / 多模态图片理解 / 大模型文案生成 / 自动选封面 / 短视频文案 / 电子相册导出
+ * ------------------------------ */
+function mockStoryResponse(req){
+  const tone=req.tone,flavor=TONE_FLAVOR[tone]||TONE_FLAVOR.warm;
+  const isBuiltin=!!ALBUMS[req.albumId];
+  const album=isBuiltin?ALBUMS[req.albumId]:null;
+  const pack=isBuiltin?album.pack[tone]:CUSTOM_TONE_PACK[tone];
+  const chosen=sState.chosen;
+  /* 标题：用户偏好优先 */
+  let title=(req.titleHint&&req.titleHint.trim())?req.titleHint.trim():pack.title;
+  let subtitle=pack.subtitle;
+  if(isBuiltin&&req.theme!=='custom'&&req.theme!==album.id){
+    const tn=THEMES.find(t=>t.id===req.theme);
+    subtitle=pack.subtitle+' · '+tn.name+'主题';
+  }
+  if(!isBuiltin){
+    const tn=THEMES.find(t=>t.id===req.theme);
+    if(req.theme&&req.theme!=='custom')subtitle=tn.name+'主题 · AI整理的家庭影像';
+  }
+  if(req.theme==='custom'&&req.themeCustom)subtitle=pack.subtitle+' · '+req.themeCustom+'主题';
+  /* 时间轴：事实描述 + 文风语气包装 */
+  const timeline=chosen.map((p,i)=>{
+    const base=isBuiltin?p:GENERIC_PHOTO[p.generic==='restored'?'restored':'upload'];
+    const sfx=flavor.sfx[i%flavor.sfx.length];
+    const tagSrc=(base.tags||['珍藏']).slice(0,2);
+    const tags=tagSrc.map(t=>flavor.tagMap[t]||t);
+    return {
+      photoId:p.key,captionTitle:base.title,captionText:base.desc+sfx,
+      emotionTag:tags.join(' · ')
+    };
+  });
+  /* 关键词：主题修饰 + 相册关键词 */
+  let keywords=isBuiltin?album.keywords.slice():(['珍藏','陪伴','我们的家','时光','日常','纪念']);
+  if(req.subject)keywords=[req.subject,...keywords.slice(0,5)];
+  /* 金句与总述的纪念对象包装 */
+  let summary=pack.summary;
+  let quote=pack.quote;
+  if(req.subject){
+    quote=pack.quote+` —— ${req.subject}，${({warm:'愿你们被时光温柔相待。',lively:'快乐续杯，不许打折！',memorial:'愿每一页都被好好收藏。',cinematic:'愿你们一直是彼此镜头里的主角。'})[tone]}`;
+  }
+  /* 封面 */
+  const coverMedia=chosen.length?chosen[0]:null;
+  return {
+    title,subtitle,coverText:pack.cover,summary,keywords,quote,timeline,
+    generateCover:req.generateCover,styleVariants:TONES.map(t=>({id:t.id,name:t.name,btn:TONE_BTN[t.id]})),
+    coverPhotoId:coverMedia?coverMedia.key:null,
+    _tone:tone,_theme:req.theme
+  };
+}
+const TONE_BTN={warm:'更温暖',lively:'更像短视频文案',memorial:'更像相册旁白',cinematic:'更文艺'};
+
+async function generateMemoryStory(req){
+  /* DEMO MODE —— 真实模式下由 TeleAgent 编排多模态理解与文案生成 */
+  const steps=[
+    {t:'正在识别照片内容与人物情绪……',d:900},
+    {t:'正在梳理影像时间线……',d:800},
+    {t:'正在生成故事标题与封面文案……',d:900},
+    {t:'正在提炼每张照片的记忆瞬间……',d:1100},
+    {t:'正在整理属于这个家庭的故事……',d:1000}
+  ];
+  const floating=sState.chosen.slice(0,6).map((p,i)=>{
+    const rot=(i%2?1:-1)*(3+i*2);
+    const l=6+((i*17)%80),t=8+((i*29)%64);
+    return `<div class="f-photo" style="left:${l}%;top:${t}%;--rot:${rot}deg;animation-delay:${-i*.7}s">${mediaHTML(p,false)}</div>`;
+  }).join('');
+  const pr=$('#sProcess');
+  pr._media=sState.chosen[0]||{kind:'scene',sceneId:'t2_sea'};
+  pr._floating=floating;
+  await runProcess(pr,steps,4600);
+  return mockStoryResponse(req);
+}
+
+/* ---------- 模块B 步骤控制 ---------- */
+const S_STEP_LABELS=['选择相册照片','故事设定','AI创作中','家庭故事'];
+function setSStep(n){
+  [1,2,3,4].forEach(i=>$('#sStep'+i).classList.toggle('hidden',i!==n));
+  $('#sSteps').innerHTML=S_STEP_LABELS.map((l,i)=>{
+    const idx=i+1,cls=idx<n?'step done':(idx===n?'step active':'step');
+    return `<div class="${cls}"><span class="s-dot">${idx<n?'✓':idx}</span><span class="s-label">${l}</span></div>`;
+  }).join('');
+}
+
+/* ---------- 模块B 步骤1：相册选择 ---------- */
+function getAlbumList(){
+  const list=[ALBUMS.memory].map(a=>({id:a.id,name:a.name,badge:a.badge,sub:a.sub,cover:a.photos.map(p=>p.scene)}));
+  if(restoredPool.length)list.unshift({id:'restored',name:'我的焕新照片',badge:'联动相册',sub:'刚刚在焕新馆修好的照片',cover:restoredPool.map(m=>m.sceneId||null),uploaded:restoredPool.filter(m=>!m.sceneId)});
+  if(storyUploads.length)list.push({id:'custom',name:'我的上传照片',badge:'我的相册',sub:storyUploads.length+'张 · 仅本机预览',cover:null,uploaded:storyUploads});
+  return list;
+}
+function renderAlbumGrid(){
+  $('#sAlbumGrid').innerHTML=getAlbumList().map(a=>{
+    let mosaic;
+    if(a.id==='custom'){
+      mosaic=a.uploaded.slice(0,3).map(u=>`<div class="${a.uploaded.length===1?'m-main':'m-side'}" style="flex:1"><img src="${u.dataURL}" style="width:100%;height:100%;object-fit:cover"></div>`).join('');
+    }else if(a.id==='restored'){
+      const sceneM=a.cover.filter(Boolean).slice(0,3);
+      const upM=a.uploaded.slice(0,3-sceneM.length);
+      mosaic=(sceneM.length?`<div class="m-main">${sceneSVG(sceneM[0],false)}</div>`:'')+
+        `<div class="m-side">${[...sceneM.slice(1),...upM.map(u=>`<img src="${u.dataURL}" style="width:100%;height:100%;object-fit:cover">`)].map(h=>`<div class="m-cell">${h}</div>`).join('')||'<div class="m-cell"></div>'}</div>`;
+    }else{
+      mosaic=`<div class="m-main">${sceneSVG(a.cover[0],false)}</div><div class="m-side"><div class="m-cell">${sceneSVG(a.cover[1]||a.cover[0],false)}</div><div class="m-cell">${sceneSVG(a.cover[2]||a.cover[0],false)}</div></div>`;
+    }
+    return `<div class="album-card ${sState.albumId===a.id?'selected':''}" onclick="selectAlbum('${a.id}')">
+      <div class="album-mosaic">${mosaic}</div>
+      <div class="album-name">${a.name}<span class="al-badge">${a.badge}</span></div>
+      <div class="album-sub">${a.sub}</div>
+    </div>`;
+  }).join('')
+  +`<div class="upload-card" style="min-height:0" onclick="$('#sUploadInput').click()">
+      <svg class="up-icon" viewBox="0 0 40 40" fill="none"><rect x="5" y="12" width="30" height="21" rx="4" stroke="#e2b45f" stroke-width="2.2"/><path d="M 20 18 v9 M 15.5 22.5 l 9 -7" stroke="#6fd3bd" stroke-width="2.4" stroke-linecap="round"/><path d="M 27 12 a4 4 0 0 0 -8 0" stroke="#e2b45f" stroke-width="2"/></svg>
+      <div class="up-title">上传我的照片</div><div class="up-sub">支持多选 · 本机预览</div>
+    </div>
+    <input type="file" id="sUploadInput" accept="image/*" multiple class="hidden" onchange="handleSUpload(this)">`;
+}
+function albumPhotos(id){
+  if(id==='restored')return restoredPool.map((m,i)=>({key:'rp'+i,kind:m.kind==='scene'?'scene':'upload',sceneId:m.sceneId,dataURL:m.dataURL,generic:'restored',label:m.label}));
+  if(id==='custom')return storyUploads.map((u,i)=>({key:'su'+i,kind:'upload',dataURL:u.dataURL,generic:'upload'}));
+  return ALBUMS[id].photos.map(p=>({key:p.scene,kind:'scene',sceneId:p.scene,generic:null,title:p.title,desc:p.desc,tags:p.tags}));
+}
+let selected=new Set();
+function selectAlbum(id){
+  sState.albumId=id;
+  sState.photos=albumPhotos(id);
+  selected=new Set(sState.photos.map(p=>p.key));
+  /* 相册自带主题建议 */
+  if(ALBUMS[id])sState.theme=id;
+  renderAlbumGrid();renderPickZone();renderFormPills();
+}
+function renderPickZone(){
+  if(!sState.albumId){$('#sPickZone').innerHTML='';return}
+  const name=sState.albumId==='restored'?'我的焕新照片':(sState.albumId==='custom'?'我的上传照片':ALBUMS[sState.albumId].name);
+  $('#sPickZone').innerHTML=`
+    <div class="pick-head"><h4>${name} · 挑选照片</h4><span class="pick-count">已选 ${selected.size} / ${sState.photos.length} 张</span></div>
+    <div class="pick-row">${sState.photos.map(p=>`
+      <div class="pick-tile ${selected.has(p.key)?'on':''}" onclick="togglePick('${p.key}')">
+        ${mediaHTML(p,false)}<span class="pk-check">✓</span>
+      </div>`).join('')}</div>
+    <div class="pane-back" style="margin-top:16px"><button class="btn-primary btn-gold" style="padding:11px 30px" onclick="confirmPicks()">下一步：设定故事 →</button></div>`;
+}
+function togglePick(key){
+  selected.has(key)?selected.delete(key):selected.add(key);
+  renderPickZone();
+}
+function confirmPicks(){
+  if(!selected.size){showToast('至少勾选一张照片','!');return}
+  setSStep(2);renderSThumbs();renderFormPills();
+}
+function renderSThumbs(){
+  sState.chosen=sState.photos.filter(p=>selected.has(p.key));
+  $('#sSelCount').textContent=sState.chosen.length;
+  $('#sThumbRow').innerHTML=sState.chosen.map(p=>`<div class="s-thumb">${mediaHTML(p,false)}</div>`).join('');
+}
+function handleSUpload(input){
+  const fs=Array.from(input.files||[]);if(!fs.length)return;
+  let done=0;
+  fs.forEach(f=>{
+    const rd=new FileReader();
+    rd.onload=e=>{
+      storyUploads.push({kind:'upload',dataURL:e.target.result});
+      if(++done===fs.length){
+        selectAlbum('custom');
+        showToast('已组成你的相册（仅本机预览），可继续勾选照片','✦');
+      }
+    };
+    rd.readAsDataURL(f);
+  });
+  input.value='';
+}
+
+/* ---------- 模块B 步骤2：故事设定表单 ---------- */
+function renderFormPills(){
+  $('#sThemeGroup').innerHTML=THEMES.map(t=>`<button class="seg-pill ${sState.theme===t.id?'on':''}" onclick="setPill('theme','${t.id}')">${t.name}</button>`).join('')
+    +(sState.theme==='custom'?`<input class="custom-input" id="themeCustom" placeholder="写下你的主题，如：毕业季" value="${esc(sState.themeCustom||'')}" style="margin:0" oninput="sState.themeCustom=this.value">`:'');
+  $('#sToneGroup').innerHTML=TONES.map(t=>`<button class="seg-pill ${sState.tone===t.id?'on':''}" onclick="setPill('tone','${t.id}')">${t.name}</button>`).join('');
+  $('#sSubjectGroup').innerHTML=SUBJECTS.map(s=>`<button class="seg-pill ${sState.subject===s?'on':''}" onclick="setSubject('${s}')">${s}</button>`).join('')
+    +`<button class="seg-pill ${sState.subjectMode==='__custom'?'on':''}" onclick="setSubject('__custom')">自定义</button>`
+    +(sState.subjectMode==='__custom'?`<input class="custom-input" id="subjectCustom" placeholder="写下纪念对象" value="${esc(sState.subjectVal||'')}" oninput="sState.subjectVal=this.value" style="margin:0">`:'');
+}
+function setPill(k,v){sState[k]=v;if(k==='theme'&&v!=='custom')sState.themeCustom='';renderFormPills()}
+function setSubject(v){sState.subject=v==='__custom'?'':v;sState.subjectMode=v;renderFormPills()}
+function collectForm(){
+  sState.titleHint=$('#sTitleHint').value||'';
+  if(sState.subjectMode==='__custom')sState.subject=$('#subjectCustom')?$('#subjectCustom').value.trim():((sState.subjectVal||'').trim());
+  if(sState.theme==='custom')sState.themeCustom=$('#themeCustom')?$('#themeCustom').value.trim():'';
+  sState.cover=$('#sCoverToggle').classList.contains('on');
+}
+/* ---------- 模块B 步骤3：生成 ---------- */
+async function startStory(){
+  if(sState.busy)return;
+  collectForm();
+  if(!sState.chosen.length){showToast('请先返回选择照片','!');return}
+  sState.busy=true;
+  $('#sStartBtn').disabled=true;
+  sState.request=buildStoryRequest();
+  setSStep(3);
+  try{
+    const res=await generateMemoryStory(sState.request);
+    renderStoryResult(res,true);
+    sState.result=res;
+    setSStep(4);
+    $('#sResult').scrollIntoView({block:'start',behavior:'smooth'});
+  }catch(error){
+    console.error('家庭故事生成失败',error);
+    setSStep(2);
+    showToast('故事暂未生成成功，请重新点击生成','!');
+  }finally{
+    sState.busy=false;
+    $('#sStartBtn').disabled=false;
+  }
+}
+/* ---------- 模块B 步骤4：故事页渲染 ---------- */
+function renderStoryResult(res,first){
+  const toneName=(TONES.find(t=>t.id===res._tone)||{}).name||'温暖抒情';
+  const themeName=(THEMES.find(t=>t.id===res._theme)||{}).name||'';
+  const coverPhoto=sState.chosen.find(p=>p.key===res.coverPhotoId)||sState.chosen[0];
+  const wrap=$('#sResult');
+  wrap.innerHTML=`
+  <div class="story-top">
+    <div><div class="result-title"><span class="gold-text">家庭故事已生成</span> ✦</div>
+      <div class="result-sub">共 ${res.timeline.length} 张照片 · ${themeName}主题 · ${toneName}文风${sState.subject?' · 纪念'+esc(sState.subject):''}</div></div>
+    <div class="result-acts"><button class="btn-ghost sm" onclick="setSStep(1)">换一组照片</button></div>
+  </div>
+  ${res.generateCover?`
+  <article class="story-cover ${first?'cover-in':''}">
+    <div class="cover-bg">${coverPhoto?mediaHTML(coverPhoto,false):''}</div>
+    <div class="cover-shade"></div>
+    <div class="cover-body">
+      <div class="cover-eyebrow">AI家庭记忆馆 · 家庭影像故事</div>
+      <h2 class="story-title" id="stTitle">${esc('《 '+res.title+' 》')}</h2>
+      <div class="story-subtitle">${esc(res.subtitle)}</div>
+      <div class="story-covertext" id="stCoverText">${esc(res.coverText)}</div>
+    </div>
+  </article>`:`
+  <article class="story-cover" style="min-height:170px;max-height:180px"><div class="cover-bg">${coverPhoto?mediaHTML(coverPhoto,false):''}</div><div class="cover-shade"></div>
+    <div class="cover-body" style="padding:22px 32px"><div class="cover-eyebrow">AI家庭记忆馆 · 家庭影像故事</div><h2 class="story-title" id="stTitle" style="font-size:26px">${esc('《 '+res.title+' 》')}</h2></div></article>`}
+  <div class="story-tools"><span class="tools-label">切换文风</span>
+    <div class="style-btns">${res.styleVariants.map(v=>`<button class="style-btn ${res._tone===v.id?'on':''}" data-tone="${v.id}" onclick="switchStoryTone('${v.id}')">${v.btn}</button>`).join('')}</div>
+  </div>
+  <p class="story-summary" id="stSummary">${esc(res.summary)}</p>
+  <div class="timeline" id="stTimeline">
+    <div class="tl-line-v"></div>
+    ${res.timeline.map((t,i)=>{
+      const p=sState.chosen.find(x=>x.key===t.photoId)||sState.chosen[i];
+      const base=sState.albumId&&ALBUMS[sState.albumId]?ALBUMS[sState.albumId].photos.find(x=>x.scene===p.key):null;
+      const title=base?base.title:(GENERIC_PHOTO[p.generic==='restored'?'restored':'upload'].title);
+      return `<div class="tl-item"><span class="tl-dot"></span><span class="tl-idx">${String(i+1).padStart(2,'0')}</span>
+        <div class="story-card"><div class="sc-photo">${mediaHTML(p,false)}</div>
+          <div class="sc-body"><h4 class="sc-title">${esc(t.captionTitle||title)}</h4>
+            <p class="sc-text">${esc(t.captionText)}</p>
+            <div class="sc-tags">${(t.emotionTag||'').split(' · ').map(tag=>`<span class="sc-tag"># ${esc(tag)}</span>`).join('')}</div>
+          </div></div></div>`;
+    }).join('')}
+  </div>
+  <div class="kw-block"><h5>家庭关键词</h5>
+    <div>${res.keywords.map(k=>`<span class="kw-chip">${esc(k)}</span>`).join('')}</div></div>
+  <div class="story-quote"><div class="q-main" id="stQuote">${esc(res.quote)}</div></div>
+  <div class="linkage-row">
+    <button class="btn-primary btn-teal" onclick="pickOneToRestore()">挑一张继续焕新 →</button>
+    <button class="btn-ghost" onclick="regenStory()">重新生成这个故事</button>
+  </div>
+  ${ctaBandHTML()}`;
+  /* 内容始终可见，动画只负责装饰 */
+  const items=$$('#stTimeline .tl-item');
+  items.forEach((el,i)=>setTimeout(()=>el.classList.add('in'),first?200+i*160:60));
+}
+let typeTimer=null;
+function typewriter(el,text,speed){
+  if(typeTimer)clearInterval(typeTimer);
+  el.classList.add('typing');el.textContent='';
+  let i=0;
+  typeTimer=setInterval(()=>{
+    el.textContent=text.slice(0,++i);
+    if(i>=text.length){clearInterval(typeTimer);typeTimer=null;setTimeout(()=>el.classList.remove('typing'),600)}
+  },speed||45);
+}
+/* 文风切换：真实改变文案内容 */
+function switchStoryTone(tone){
+  if(sState.busy||!sState.result)return;
+  collectForm();
+  sState.tone=tone;
+  sState.request=buildStoryRequest();
+  const res=mockStoryResponse(sState.request);
+  sState.result=res;
+  renderStoryResult(res,false);
+  renderFormPills();
+  showToast('已切换为「'+TONE_BTN[tone]+'」文风','✦');
+}
+function regenStory(){return startStory()}
+
+/* ============================================================
+ * 双模块联动：照片修复 ⇄ 家庭故事
+ * ============================================================ */
+function addToStory(){
+  if(!rState.result)return;
+  const pid=rState.result.photoId;
+  const media=rState.photo;
+  restoredPool.push(media.kind==='scene'
+    ?{kind:'scene',sceneId:media.sceneId,label:SCENES[media.sceneId].label}
+    :{kind:'upload',dataURL:media.dataURL,label:'我的焕新照片'});
+  sState.albumId='restored';
+  sState.photos=albumPhotos('restored');
+  selected=new Set(sState.photos.map(p=>p.key));
+  renderAlbumGrid();renderPickZone();renderFormPills();
+  enterModule('story');
+  setSStep(1);
+  showToast('已把焕新照片加入家庭故事素材，继续创作你的故事 →','✦');
+}
+function pickOneToRestore(){
+  const p=sState.chosen.find(x=>x.kind==='scene')||sState.chosen[0];
+  if(!p){showToast('当前故事暂无可焕新的照片','!');return}
+  if(p.kind!=='scene'){
+    showToast('这张是上传照片，可在"老照片焕新馆"用"上传我的照片"体验','!');
+    return;
+  }
+  if(!rExtraPool.includes(p.sceneId))rExtraPool.push(p.sceneId);
+  renderRPhotoGrid();
+  selectRPhoto({id:p.sceneId,kind:'scene',sceneId:p.sceneId,type:SCENES[p.sceneId].type});
+  enterModule('restore');
+  showToast('已为你载入这张照片，选择修复能力开始焕新 →','✦');
+}
+
+/* ============================================================
+ * 电信业务承接区 + 全局组件（Toast / Modal）
+ * ============================================================ */
+function ctaBandHTML(){
+  return `<div class="cta-band">
+    <div class="cta-title">把家庭记忆好好收藏</div>
+    <div class="cta-sub">可在 TeleAgent 中继续定制；天翼云盘保存能力尚未接入</div>
+    <div class="cta-btns">
+      <button class="btn-primary btn-gold" onclick="openTeleModal()">了解 TeleAgent</button>
+      <button class="btn-primary btn-teal" onclick="saveToCloud()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 18 a4.5 4.5 0 1 1 .8-8.9 A5.5 5.5 0 0 1 18.6 10.6 A4 4 0 0 1 18 18.5 Z"/><path d="M12 12 v6 M9 15.5 l3 3 3-3"/></svg>
+        了解云盘保存
+      </button>
+    </div>
+  </div>`;
+}
+function saveToCloud(){showToast('未来可接入天翼云盘，进行家庭影像长期保存。','☁')}
+function openTeleModal(){
+  const w=$('#modalWrap');
+  w.innerHTML=`<div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-tag">TELEAGENT · 星辰超级智能体</div>
+    <div class="modal-title">在 TeleAgent 中继续创作</div>
+    <div class="modal-body">
+      打开 <b>TeleAgent</b>，在技能广场选择照片修复或故事创作能力，再提供自己的照片与需求。
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeModal()">继续体验</button>
+    </div>
+  </div>`;
+  w.classList.remove('hidden');
+  w.onclick=e=>{if(e.target===w)closeModal()};
+}
+function closeModal(){$('#modalWrap').classList.add('hidden')}
+function showToast(msg,icon){
+  const w=$('#toastWrap');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<span class="t-ico">${icon||'✦'}</span><span>${esc(msg)}</span>`;
+  w.appendChild(t);
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),400)},3200);
+}
+
+/* ============================================================
+ * 初始化
+ * ============================================================ */
+function init(){
+  /* 首页漂浮装饰旧照 */
+  $('#decoL').innerHTML=sceneSVG('couple_1980',true,7);
+  $('#decoR').innerHTML=sceneSVG('t4_sunset',true,13);
+  /* 模块A初始态 */
+  renderRPhotoGrid();renderROptions();setRStep(1);
+  $('#rSelectAll').onclick=selectAllActions;
+  $('#rStartBtn').onclick=startRestore;
+  /* 模块B初始态 */
+  selectAlbum('memory');setSStep(1);
+  $('#sStartBtn').onclick=startStory;
+  $('#sCoverToggle').onclick=function(){this.classList.toggle('on')};
+  $('#sTitleHint').addEventListener('input',function(){sState.titleHint=this.value});
+  sState.subjectMode='';
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+<!--JS_ANCHOR-->
+</body>
+</html>

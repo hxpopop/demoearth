@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DemoEarth · 让想象，即刻发生（36s 片头）</title>
+<meta name="description" content="DemoEarth 36 秒片头：30 秒主片 + 6 秒收尾，Canvas 时间驱动 + WebCodecs 逐帧导出">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304070D'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='none' stroke='%23E9C98A' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='4.4' fill='none' stroke='%234FE8D0' stroke-width='1.4'/%3E%3Cellipse cx='16' cy='16' rx='8.4' ry='3.4' fill='none' stroke='%23E9C98A' stroke-width='1' opacity='.7' transform='rotate(-24 16 16)'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#04070D;
+    --panel:rgba(9,14,24,.86);
+    --line:rgba(233,201,138,.16);
+    --ink:#F2F6FD;
+    --ink-2:rgba(228,238,252,.55);
+    --gold:#E9C98A;
+    --gold-2:#F8EAC8;
+    --teal:#4FE8D0;
+    --sans:"Noto Sans SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"Consolas","Cascadia Mono",monospace;
+    --tech:"Bahnschrift","DIN Alternate","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(1200px 720px at 50% 40%, rgba(26,66,92,.22), transparent 66%),
+      radial-gradient(900px 600px at 10% 6%, rgba(233,201,138,.05), transparent 60%),
+      #04070D;
+  }
+  #stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;box-shadow:0 40px 120px -40px rgba(0,0,0,.92)}
+  #cv{display:block;width:100%;height:100%;background:#04070D}
+  #stage::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(233,201,138,.10)}
+
+  #brandTag{
+    position:fixed;left:26px;top:20px;z-index:6;display:flex;align-items:center;gap:10px;
+    font-size:11.5px;letter-spacing:.18em;color:rgba(228,238,252,.30);text-transform:uppercase;
+    transition:opacity .5s;user-select:none;
+  }
+  #brandTag b{font-family:var(--tech);font-weight:500;color:rgba(233,201,138,.80);letter-spacing:.22em}
+  #brandTag .dot{width:4px;height:4px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+
+  #bar{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+    width:min(1140px,calc(100vw - 36px));height:62px;
+    display:flex;align-items:center;gap:15px;padding:0 14px 0 12px;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.85);
+    transition:opacity .45s, transform .45s;
+  }
+  #bar.hide{opacity:0;transform:translateX(-50%) translateY(14px);pointer-events:none}
+  .iconBtn{
+    width:40px;height:40px;border-radius:50%;border:1px solid rgba(233,201,138,.20);
+    background:rgba(255,255,255,.02);display:grid;place-items:center;cursor:pointer;color:var(--gold-2);
+    transition:background .2s,border-color .2s,transform .2s;flex:0 0 auto;
+  }
+  .iconBtn:hover{background:rgba(79,232,208,.09);border-color:rgba(79,232,208,.5)}
+  .iconBtn:active{transform:scale(.96)}
+  .iconBtn svg{width:15px;height:15px}
+  .tc{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);white-space:nowrap;flex:0 0 auto;letter-spacing:.02em}
+  .tc b{color:var(--ink);font-weight:500}
+
+  #track{position:relative;flex:1 1 auto;height:38px;display:flex;align-items:center;cursor:pointer}
+  #track .rail{position:absolute;left:0;right:0;height:3px;border-radius:3px;background:rgba(255,255,255,.09)}
+  #track .fill{position:absolute;left:0;height:3px;border-radius:3px;background:linear-gradient(90deg,#B08A4E,var(--gold-2));box-shadow:0 0 14px rgba(233,201,138,.45)}
+  #track .head{position:absolute;width:9px;height:9px;border-radius:50%;background:#FFF6E2;box-shadow:0 0 0 3px rgba(233,201,138,.20),0 0 12px rgba(233,201,138,.75);transform:translateX(-50%)}
+  #track .tick{position:absolute;top:50%;width:1px;height:7px;background:rgba(255,255,255,.14);transform:translate(-50%,-50%)}
+  #track .beat{position:absolute;top:50%;width:1px;height:3px;background:rgba(79,232,208,.26);transform:translate(-50%,-50%)}
+  #track .mark{position:absolute;top:50%;width:5px;height:5px;border-radius:50%;background:rgba(233,201,138,.55);transform:translate(-50%,-50%)}
+
+  .btn{
+    height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(233,201,138,.20);
+    background:rgba(255,255,255,.02);color:rgba(242,246,253,.86);font-family:var(--sans);
+    font-size:12.5px;letter-spacing:.04em;cursor:pointer;white-space:nowrap;transition:all .2s;
+  }
+  .btn:hover{border-color:rgba(79,232,208,.5);color:#fff;background:rgba(79,232,208,.07)}
+  .btn.primary{background:rgba(233,201,138,.13);border-color:rgba(233,201,138,.45);color:#FFF6E2}
+  .btn.primary:hover{background:rgba(233,201,138,.22)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  select.btn{appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,rgba(242,246,253,.5) 50%),linear-gradient(135deg,rgba(242,246,253,.5) 50%,transparent 50%);background-position:calc(100% - 14px) 15px,calc(100% - 9px) 15px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+
+  #status{
+    position:fixed;right:22px;top:18px;z-index:6;max-width:280px;
+    font-family:var(--mono);font-size:10.5px;line-height:1.95;
+    color:rgba(228,238,252,.32);text-align:right;transition:opacity .5s;pointer-events:none;
+    word-break:break-word;
+  }
+  #status b{color:rgba(79,232,208,.75);font-weight:400}
+
+  #modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(2,5,9,.74);backdrop-filter:blur(6px);z-index:50}
+  #modal.on{display:grid}
+  .card{
+    width:min(470px,90vw);padding:26px 26px 22px;border-radius:18px;
+    background:linear-gradient(180deg,rgba(14,22,34,.98),rgba(7,12,20,.98));
+    border:1px solid rgba(233,201,138,.18);box-shadow:0 40px 90px -30px #000;
+  }
+  .card h3{margin:0 0 6px;font-size:15px;font-weight:500;letter-spacing:.04em}
+  .card p{margin:0 0 16px;font-size:12px;color:var(--ink-2);line-height:1.75}
+  .pbar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+  .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#B08A4E,var(--gold-2));box-shadow:0 0 12px rgba(233,201,138,.6);transition:width .15s}
+  .pmeta{margin-top:10px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:rgba(228,238,252,.45)}
+  .card .close{margin-top:18px;width:100%;height:36px}
+  .hint{font-size:11px;color:rgba(228,238,252,.34);line-height:1.75;margin-top:12px}
+  #toast{
+    position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);opacity:0;
+    padding:9px 16px;border-radius:30px;background:rgba(9,16,26,.95);border:1px solid rgba(233,201,138,.3);
+    font-size:12.5px;color:#FFF3DC;transition:all .3s;pointer-events:none;z-index:60;white-space:nowrap;
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 拖入音频 ---------- */
+  #drop{
+    position:fixed;inset:0;z-index:70;display:none;place-items:center;
+    background:rgba(3,6,10,.72);backdrop-filter:blur(8px);pointer-events:none;
+  }
+  #drop.on{display:grid}
+  .drop__panel{
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:34px 46px;border-radius:20px;border:1px dashed rgba(233,201,138,.55);
+    background:rgba(10,17,26,.86);box-shadow:0 30px 80px -30px #000;
+  }
+  .drop__panel b{font-size:15px;font-weight:500;letter-spacing:.06em;color:#FFF3DC}
+  .drop__panel span{font-size:11.5px;color:rgba(228,238,252,.45)}
+  .drop__icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#E9C98A;
+    border:1px solid rgba(233,201,138,.35);margin-bottom:4px}
+  .drop__icon svg{width:20px;height:20px}
+</style>
+</head>
+<body>
+<div id="brandTag"><span class="dot"></span><b>DEMOEARTH</b><a href="submission.html" style="color:inherit">参赛长版 · 接入真实录屏</a></div>
+<div id="status"></div>
+
+<div id="stage"><canvas id="cv" width="1920" height="1080"></canvas></div>
+
+<div id="bar">
+  <button class="iconBtn" id="play" title="播放 / 暂停（空格）">
+    <svg viewBox="0 0 16 16" fill="currentColor"><path id="playIcon" d="M4 2.6v10.8L13 8z"/></svg>
+  </button>
+  <div class="tc"><b id="tNow">00:00.0</b> / <span id="tTotal">00:36.0</span></div>
+  <div id="track">
+    <div class="rail"></div><div class="fill" id="fill"></div>
+    <div class="head" id="head"></div>
+  </div>
+  <button class="btn" id="bgm">载入 BGM</button>
+  <input type="file" id="bgmFile" accept="audio/*" hidden>
+  <button class="btn" id="qa">检查关键帧</button>
+  <select class="btn" id="q">
+    <option value="1080">1080p / 30fps</option>
+    <option value="2160">4K / 30fps</option>
+  </select>
+  <button class="btn primary" id="exp">导出 MP4</button>
+</div>
+
+<div id="modal">
+  <div class="card">
+    <h3 id="mTitle">正在逐帧渲染</h3>
+    <p id="mDesc">正在导出 MP4，请保持本页面在前台。</p>
+    <div class="pbar"><i id="pfill"></i></div>
+    <div class="pmeta"><span id="pframe">0 / 0</span><span id="ptime">—</span></div>
+    <button class="btn close" id="mClose" disabled>关闭</button>
+    <div class="hint" id="mHint"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+  // 调试用：把模块加载/运行错误写到 DOM，便于无头环境排查（不影响正常播放）
+  window.addEventListener('error', function (e) {
+    if (!e.message) return;   // 资源 404 不弹，只看真正的脚本错误
+    var d = document.getElementById('errbox') || document.createElement('pre');
+    d.id = 'errbox';
+    d.style.cssText = 'position:fixed;left:0;top:0;z-index:999;color:#ff9a9a;background:#000;font:12px monospace;padding:8px;max-width:90vw;white-space:pre-wrap';
+    d.textContent += (e.message || e.error) + ' @ ' + (e.filename || '') + ':' + (e.lineno || '') + '\n';
+    document.body.appendChild(d);
+    document.title = 'ERR ' + e.message;
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    document.title = 'REJ ' + (e.reason && e.reason.message ? e.reason.message : e.reason);
+  });
+</script>
+
+<div id="drop">
+  <div class="drop__panel">
+    <div class="drop__icon">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V5m0 0l-4 4m4-4l4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    </div>
+    <b>松手载入 BGM</b>
+    <span>mp3 / wav / m4a / flac / ogg · 只在本机解析，不上传</span>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
